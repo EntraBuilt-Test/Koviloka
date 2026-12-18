@@ -43,7 +43,8 @@ async function main() {
   });
   console.log(`Super admin ready: ${admin.email}`);
 
-  if (process.env.NODE_ENV === 'production') return;
+  // Demo temple is skipped in production unless SEED_DEMO_DATA=true (for a preview site only).
+  if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO_DATA !== 'true') return;
 
   // ---------------- DEMO DATA (development only) ----------------
   const cat = Object.fromEntries((await prisma.serviceCategory.findMany()).map((c) => [c.slug, c.id]));

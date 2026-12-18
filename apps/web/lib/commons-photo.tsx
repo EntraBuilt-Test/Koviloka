@@ -73,8 +73,9 @@ export function CommonsPhoto({
           )}
         </>
       ) : (
-        <div className="absolute inset-0 grid place-items-center text-sm text-charcoal-muted">
-          {img === undefined ? 'Loading photo…' : alt}
+        // Colourful kumkum–turmeric tile while loading, or if no free photo exists.
+        <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-maroon via-maroon-light to-turmeric p-4 text-center">
+          <span className={`font-display text-lg font-bold text-white drop-shadow ${img === undefined ? 'animate-pulse' : ''}`}>{alt}</span>
         </div>
       )}
     </div>

@@ -28,7 +28,7 @@ async function bootstrap() {
     .build();
   SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, docs));
 
-  const port = Number(process.env.API_PORT ?? 4000);
+  const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000); // Render sets PORT
   await app.listen(port);
   console.log(`Koviloka API running on http://localhost:${port}/api  (docs: /api/docs)`);
 }

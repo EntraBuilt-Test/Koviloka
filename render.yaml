@@ -1,0 +1,56 @@
+# Render Blueprint: Koviloka API + PostgreSQL in one go.
+# Render dashboard → New → Blueprint → pick this GitHub repo → Apply.
+databases:
+  - name: koviloka-db
+    plan: free            # free DB expires after 30 days; switch to basic-256mb before real launch
+    databaseName: koviloka
+    user: koviloka
+    region: singapore
+
+services:
+  - type: web
+    name: koviloka-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install --include=dev && npm run prisma:generate -w apps/api && npm run build -w apps/api
+    # Sync tables, make sure the super admin exists, then start.
+    startCommand: cd apps/api && npx prisma db push --skip-generate && npx ts-node prisma/seed.ts && node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        fromDatabase: { name: koviloka-db, property: connectionString }
+      - key: WEB_ORIGIN
+        value: https://web-dusky-kappa-79.vercel.app
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL
+        value: 15m
+      - key: REFRESH_TTL_DAYS
+        value: "30"
+      - key: SEED_SUPERADMIN_EMAIL
+        value: salvin@entraiot.com
+      - key: SEED_SUPERADMIN_PASSWORD
+        sync: false        # Render asks you to type it once
+      - key: SEED_DEMO_DATA
+        value: "true"      # shows the labelled demo temple on the preview site; remove at launch
+      - key: OTP_PROVIDER
+        value: console     # OTP login stays off in production until MSG91/Twilio is added; use email + password
+      - key: PAYMENT_PROVIDER
+        value: razorpay
+      - key: RAZORPAY_KEY_ID
+        sync: false        # rzp_test_... from Razorpay dashboard
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: BOOKING_HOLD_MINUTES
+        value: "15"
+      - key: SERVICE_FEE_BPS
+        value: "0"

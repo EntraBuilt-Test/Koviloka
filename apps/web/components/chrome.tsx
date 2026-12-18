@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/api';
 import { usePrefs } from '@/lib/preferences';
 import { INDIAN_LANGUAGES, WORLD_LANGUAGES } from '@/lib/languages';
@@ -8,28 +9,28 @@ import { INDIAN_LANGUAGES, WORLD_LANGUAGES } from '@/lib/languages';
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-3 text-charcoal">
-      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" aria-hidden="true">
         <path className="flame" d="M20 4c4 6 6 9 6 13a6 6 0 0 1-12 0c0-4 2-7 6-13z" fill="rgb(var(--accent))" />
         <path d="M5 26h30c-2 6-8 10-15 10S7 32 5 26z" fill="rgb(var(--turmeric))" />
       </svg>
       <span className="flex flex-col leading-none">
-        <span className="font-display text-2xl font-extrabold tracking-tight">Koviloka</span>
+        <span className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">Koviloka</span>
         <span className="mt-1 font-tamil text-xs text-charcoal-muted">கோவிலோகா</span>
       </span>
     </Link>
   );
 }
 
-export function LanguagePicker() {
+export function LanguagePicker({ id = 'kvl-lang' }: { id?: string }) {
   const { lang, setLang } = usePrefs();
   return (
     <>
-      <label htmlFor="kvl-lang" className="sr-only">Language</label>
+      <label htmlFor={id} className="sr-only">Language</label>
       <select
-        id="kvl-lang"
+        id={id}
         value={lang}
         onChange={(e) => setLang(e.target.value)}
-        className="max-w-[200px] cursor-pointer rounded-full border border-maroon/30 bg-surface px-3 py-2 text-sm text-charcoal"
+        className="w-full cursor-pointer rounded-full sm:w-auto sm:max-w-[200px] border border-maroon/30 bg-surface px-3 py-2 text-sm text-charcoal"
       >
         <optgroup label="Indian languages">
           {INDIAN_LANGUAGES.map((l) => (
@@ -75,30 +76,60 @@ export function Header() {
   const { user, logout, hasRole } = useAuth();
   const { t } = usePrefs();
   const router = useRouter();
-  const link = 'rounded-full px-3 py-2 text-charcoal hover:bg-maroon-soft';
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [path]); // close the mobile menu after navigating
+
+  const links = (
+    <>
+      <Link href="/temples">Temples</Link>
+      <Link href="/#needs">Pray for</Link>
+      <Link href="/#how">How it works</Link>
+      {user && <Link href="/bookings">My bookings</Link>}
+      {user && <Link href="/account">My profiles</Link>}
+      {user && <Link href="/partner">Temple partner</Link>}
+      {hasRole('SUPER_ADMIN') && <Link href="/admin">Admin</Link>}
+    </>
+  );
+  const auth = user ? (
+    <button className="btn-ghost !py-2" onClick={async () => { await logout(); router.push('/'); }}>Sign out</button>
+  ) : (
+    <Link href="/login" className="btn-primary !px-4 !py-2">{t.signin}</Link>
+  );
+
   return (
     <header className="sticky top-0 z-30 border-b border-maroon/15 bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-3 sm:px-8">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3">
         <Logo />
-        <nav aria-label="Main" className="ml-auto flex flex-wrap items-center gap-1 text-[15px]">
-          <Link href="/temples" className={link}>Temples</Link>
-          <Link href="/#needs" className={link}>Pray for</Link>
-          <Link href="/#how" className={link}>How it works</Link>
-          {user && <Link href="/bookings" className={link}>My bookings</Link>}
-          {user && <Link href="/account" className={link}>My profiles</Link>}
-          {user && <Link href="/partner" className={link}>Temple partner</Link>}
-          {hasRole('SUPER_ADMIN') && <Link href="/admin" className={link}>Admin</Link>}
+        <nav aria-label="Main" className="ml-auto hidden items-center gap-1 text-[15px] lg:flex [&>a]:rounded-full [&>a]:px-3 [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft">
+          {links}
         </nav>
-        <div className="flex items-center gap-2">
-          <LanguagePicker />
+        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <span className="hidden sm:inline-flex"><LanguagePicker /></span>
           <ThemeToggle />
-          {user ? (
-            <button className="btn-ghost !py-2" onClick={async () => { await logout(); router.push('/'); }}>Sign out</button>
-          ) : (
-            <Link href="/login" className="btn-primary !py-2">{t.signin}</Link>
-          )}
+          <span className="hidden sm:inline-flex">{auth}</span>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            className="grid h-11 w-11 place-items-center rounded-full border border-maroon/30 bg-surface text-charcoal lg:hidden"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
+          </button>
         </div>
       </div>
+      {open && (
+        <nav aria-label="Mobile" className="border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 lg:hidden">
+          <div className="flex flex-col text-lg [&>a]:border-b [&>a]:border-maroon/10 [&>a]:py-3.5 [&>a]:text-charcoal">{links}</div>
+          <div className="mt-4 flex flex-col gap-3 sm:hidden">
+            <LanguagePicker id="kvl-lang-m" />
+            {auth}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
