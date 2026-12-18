@@ -9,6 +9,17 @@ import { LoginDto, RegisterDto, RequestOtpDto, ResetConfirmDto, ResetRequestDto,
 
 const COOKIE = 'kvl_rt';
 
+/**
+ * In production the website (Vercel) and API (another host) are on different domains,
+ * so the refresh cookie must be SameSite=None + Secure or the browser won't send it.
+ * Override with COOKIE_SAMESITE=lax when both share one domain (e.g. koviloka.in + api.koviloka.in).
+ */
+function cookieOpts() {
+  const prod = process.env.NODE_ENV === 'production';
+  const sameSite = (process.env.COOKIE_SAMESITE ?? (prod ? 'none' : 'lax')) as 'lax' | 'none' | 'strict';
+  return { httpOnly: true, secure: prod || sameSite === 'none', sameSite, path: '/api/auth' };
+}
+
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -20,13 +31,7 @@ export class AuthController {
 
   /** Puts the refresh token in an httpOnly cookie; only the short-lived access token goes to JS. */
   private respond(res: Response, s: Awaited<ReturnType<AuthService['startSession']>>) {
-    res.cookie(COOKIE, s.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/api/auth',
-      maxAge: s.refreshMaxAgeMs,
-    });
+    res.cookie(COOKIE, s.refreshToken, { ...cookieOpts(), maxAge: s.refreshMaxAgeMs });
     return { accessToken: s.accessToken, user: s.user };
   }
 
@@ -73,14 +78,14 @@ export class AuthController {
   @HttpCode(200)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(req.cookies?.[COOKIE]);
-    res.clearCookie(COOKIE, { path: '/api/auth' });
+    res.clearCookie(COOKIE, cookieOpts());
     return { ok: true };
   }
 
   @Post('logout-all')
   @HttpCode(200)
   async logoutAll(@CurrentUser() user: AuthUser, @Res({ passthrough: true }) res: Response) {
-    res.clearCookie(COOKIE, { path: '/api/auth' });
+    res.clearCookie(COOKIE, cookieOpts());
     return this.auth.logoutAll(user.id);
   }
 

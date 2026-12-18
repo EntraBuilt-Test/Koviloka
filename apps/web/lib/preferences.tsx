@@ -26,8 +26,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const savedTheme = read('kvl_theme');
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-    setTheme(savedTheme === 'dark' || (!savedTheme && prefersDark) ? 'dark' : 'light');
+    // Always opens in light; dark only if this visitor chose it with the toggle.
+    setTheme(savedTheme === 'dark' ? 'dark' : 'light');
     const savedLang = read('kvl_lang');
     if (savedLang && ALL_LANGUAGES.some((l) => l.code === savedLang)) setLangState(savedLang);
   }, []);
@@ -77,4 +77,4 @@ export function usePrefs() {
 }
 
 /** Runs before the page paints so dark mode doesn't flash white. */
-export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem('kvl_theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem('kvl_theme');if(t==='dark')document.documentElement.classList.add('dark')}catch(e){}`;
