@@ -110,7 +110,7 @@ export function ScrollProgress() {
  * like a kolam of letters. Drawn on one canvas, paused when off screen.
  */
 const GLYPHS = 'அஆஇஈஉஊஎஏஐஒஓஔகஙசஞடணதநபமயரலவழளறன ஓம் ௐ'.replace(/\s/g, '').split('');
-export function GlyphField({ className = '' }: { className?: string }) {
+export function GlyphField({ className = '', rgb }: { className?: string; rgb?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current;
@@ -122,7 +122,7 @@ export function GlyphField({ className = '' }: { className?: string }) {
     let cells: { g: string; a: number; t: number }[] = [];
     const mouse = { x: -999, y: -999 };
     const S = 26;
-    const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().split(/\s+/).join(',');
+    const accent = () => rgb ?? getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().split(/\s+/).join(',');
 
     const size = () => {
       const r = cv.getBoundingClientRect();
@@ -161,7 +161,7 @@ export function GlyphField({ className = '' }: { className?: string }) {
     parent.addEventListener('pointerleave', leave);
     window.addEventListener('resize', size);
     return () => { cancelAnimationFrame(raf); io.disconnect(); parent.removeEventListener('pointermove', move); parent.removeEventListener('pointerleave', leave); window.removeEventListener('resize', size); };
-  }, []);
+  }, [rgb]);
   return <canvas ref={ref} aria-hidden="true" className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} />;
 }
 

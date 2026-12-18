@@ -179,10 +179,10 @@ export default function Home() {
 
       {/* NUMBERS */}
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
           {STATS.map(([n, suf, label], i) => (
-            <Reveal key={label} delay={i * 90} className={i === 4 ? 'col-span-2 sm:col-span-1' : ''}>
-              <p className="font-display text-4xl font-extrabold text-charcoal sm:text-5xl"><CountUp to={n} suffix={suf} /></p>
+            <Reveal key={label} delay={i * 90} className={`min-w-0 ${i === 4 ? 'col-span-2 sm:col-span-1' : ''}`}>
+              <p className="font-display text-4xl font-extrabold text-charcoal lg:text-[2.75rem]"><CountUp to={n} suffix={suf} /></p>
               <p className="mt-1 text-sm text-charcoal-muted">{label}</p>
             </Reveal>
           ))}
@@ -221,7 +221,7 @@ export default function Home() {
         ) : temples.length === 0 ? (
           <p className="card text-charcoal-muted">Partner temples will appear here once they are verified.</p>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-5">
             {temples.map((tp) => (
               <Link key={tp.id} href={`/temples/${tp.slug}`} className="lift zoom flex flex-col overflow-hidden rounded-[20px] bg-surface text-charcoal">
                 {tp.coverImageUrl ? (
@@ -358,8 +358,11 @@ export default function Home() {
       <section id="faq" className="mx-auto max-w-3xl px-4 sm:px-8">
         <h2 data-reveal className="mb-4 text-3xl font-bold">Questions devotees ask</h2>
         {FAQ.map(([qq, a]) => (
-          <details key={qq} className="border-b border-maroon/15 py-4">
-            <summary className="cursor-pointer text-lg font-bold">{qq}</summary>
+          <details key={qq} data-reveal className="group border-b border-maroon/15 py-4">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
+              {qq}
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-maroon-soft text-maroon transition group-open:rotate-45"><Icon name="plus" size={16} /></span>
+            </summary>
             <p className="mt-2 text-charcoal-muted">{a}</p>
           </details>
         ))}

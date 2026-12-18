@@ -36,7 +36,7 @@ export const NAVAGRAHA = [
   { graha: 'Guru · Jupiter', name: 'Alangudi', query: 'Apatsahayesvarar Temple Alangudi' },
   { graha: 'Sukran · Venus', name: 'Kanjanur', query: 'Agniswarar Temple Kanjanur' },
   { graha: 'Sani · Saturn', name: 'Thirunallar', query: 'Thirunallar Saniswaran Temple' },
-  { graha: 'Rahu', name: 'Thirunageswaram', query: 'Naganathaswamy Temple Thirunageswaram' },
+  { graha: 'Rahu', name: 'Thirunageswaram', query: 'Thirunageswaram Naganathar temple Rahu' },
   { graha: 'Ketu', name: 'Keezhaperumpallam', query: 'Naganathaswamy Temple Keezhaperumpallam' },
 ];
 
