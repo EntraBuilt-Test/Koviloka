@@ -6,8 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/preferences';
+import { AutoReveal, CountUp, GlyphField, Marquee, Reveal, Typewriter } from '@/components/motion';
+import { Icon } from '@/lib/icons';
 
-const Icon = ({ d }: { d: string }) => (
+const PathIcon = ({ d }: { d: string }) => (
   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--accent))" strokeWidth="1.6" aria-hidden="true"><path d={d} /></svg>
 );
 
@@ -46,6 +48,16 @@ const WHO = [
   { t: 'New vehicle', s: 'Vahana pooja', d: 'M3 16v-4l2-5h14l2 5v4H3zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
   { t: 'Home & land', s: 'Grihapravesam', d: 'M3 11l9-7 9 7v10H3V11zM10 21v-6h4v6' },
   { t: 'Business', s: 'Shop, office opening', d: 'M3 9l2-5h14l2 5M3 9h18v11H3zM3 9c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3c0 2 1.5 3 3 3s3-1 3-3' },
+];
+
+const TOWNS = ['Madurai', 'Thanjavur', 'Srirangam', 'Rameswaram', 'Tiruvannamalai', 'Kanchipuram', 'Chidambaram', 'Kumbakonam', 'Palani', 'Tiruchendur', 'Mylapore', 'Thiruvarur', 'Swamimalai', 'Tirunelveli'];
+
+const STATS: [number, string, string][] = [
+  [44000, '+', 'temples in Tamil Nadu'],
+  [27, '', 'nakshatras, all supported'],
+  [9, '', 'Navagraha temples'],
+  [220, '', 'languages on the site'],
+  [15, ' min', 'seat hold while you pay'],
 ];
 
 const NEEDS = ['Health & healing', 'Marriage', 'Child blessing', 'Education', 'Job & career', 'Business growth', 'Loan relief', 'Graha dosham', 'Legal matters', 'Gratitude'];
@@ -91,59 +103,101 @@ export default function Home() {
 
   return (
     <>
+      <AutoReveal />
       {/* HERO */}
-      <section className="mx-auto flex max-w-6xl flex-wrap items-stretch gap-8 px-4 pb-12 pt-8 sm:gap-12 sm:px-8 sm:pb-16 sm:pt-12">
-        <div className="reveal flex min-w-0 flex-[1_1_480px] flex-col justify-center gap-5 sm:gap-6">
-          <p className="eyebrow text-base sm:text-lg">கோயில் தூரம் இல்லை · No temple is too far</p>
-          <h1 lang={lang} className="text-[2.6rem] font-extrabold leading-[1] sm:text-7xl">{t.h1}</h1>
-          <p lang={lang} className="max-w-xl text-lg text-charcoal-muted sm:text-xl">{t.sub}</p>
-          {pending && (
-            <p className="-mt-2 text-sm text-maroon">Shown in English for now. {langName} comes from the translation service.</p>
-          )}
-          <form
-            role="search"
-            onSubmit={(e) => { e.preventDefault(); router.push(`/temples?q=${encodeURIComponent(q)}`); }}
-            className="flex max-w-xl flex-wrap gap-2 rounded-2xl border border-maroon/25 bg-surface p-2"
-          >
-            <label htmlFor="q" className="sr-only">Search temples</label>
-            <input
-              id="q"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Temple, deity, town or need (e.g. Sani, marriage)"
-              className="min-w-0 flex-[1_1_240px] bg-transparent px-3 py-3 text-charcoal outline-none"
-            />
-            <button className="btn-primary !rounded-xl">{t.find}</button>
-          </form>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-charcoal-muted">
-            <span><b className="text-charcoal">Temple-permitted</b> listings only</span>
-            <span><b className="text-charcoal">Real darshan</b>, never stock video</span>
-            <span><b className="text-charcoal">Refund</b> if not performed</span>
+      <section className="relative overflow-hidden">
+        <GlyphField className="opacity-90" />
+        <div className="kvl-glow pointer-events-none absolute -right-40 -top-40 h-[640px] w-[640px]" aria-hidden="true" />
+        <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-4 pb-14 pt-10 sm:px-8 sm:pb-20 sm:pt-16">
+          <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-5 sm:gap-6">
+            <Reveal><p className="text-sm text-charcoal-muted">வணக்கம் 🙏 Praying from far away? We&apos;ll take it to the temple.</p></Reveal>
+            <Reveal delay={80}><p className="font-mono text-[11px] uppercase tracking-[0.22em] text-maroon sm:text-xs">The temple service of Entraiot Solutions</p></Reveal>
+            <Reveal delay={160}>
+              {lang === 'en' ? (
+                <h1 className="text-[2.7rem] font-extrabold leading-[1.02] sm:text-7xl">
+                  Your prayer, carried to{' '}
+                  <Typewriter className="block font-serif font-normal italic text-maroon" words={['the sanctum.', 'Madurai.', 'Thanjavur.', 'Srirangam.', 'Rameswaram.', 'Tiruvannamalai.']} />
+                </h1>
+              ) : (
+                <h1 lang={lang} className="text-[2.6rem] font-extrabold leading-[1.02] sm:text-7xl">{t.h1}</h1>
+              )}
+            </Reveal>
+            <Reveal delay={240}>
+              <p lang={lang} className="max-w-xl text-lg text-charcoal-muted sm:text-xl">{t.sub}</p>
+              {pending && <p className="mt-2 text-sm text-maroon">Shown in English for now. {langName} comes from the translation service.</p>}
+            </Reveal>
+            <Reveal delay={320}>
+              <form role="search" onSubmit={(e) => { e.preventDefault(); router.push(`/temples?q=${encodeURIComponent(q)}`); }}
+                className="flex max-w-xl items-center gap-2 rounded-full border border-maroon/25 bg-surface/90 p-1.5 pl-5 shadow-sm backdrop-blur focus-within:border-maroon focus-within:shadow-md">
+                <Icon name="temple" className="text-maroon" />
+                <input id="q" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search temples"
+                  placeholder="Temple, deity, town or need" className="min-w-0 flex-1 bg-transparent py-2.5 text-charcoal outline-none" />
+                <button className="btn-primary !py-2.5">{t.find}</button>
+              </form>
+            </Reveal>
+            <Reveal delay={400}>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] text-charcoal-muted">
+                <span className="inline-flex items-center gap-1.5"><Icon name="shield" size={18} className="text-maroon" /> Temple-permitted only</span>
+                <span className="inline-flex items-center gap-1.5"><Icon name="flame" size={18} className="text-maroon" /> Real darshan, never stock</span>
+                <span className="inline-flex items-center gap-1.5"><Icon name="refund" size={18} className="text-maroon" /> Refund if not performed</span>
+              </div>
+            </Reveal>
           </div>
-        </div>
-        <div className="relative min-h-[400px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-[28px] bg-slot sm:min-h-[520px]">
-          <HeroSlides />
-          <div className="absolute inset-x-3 bottom-3 flex flex-col gap-2 rounded-2xl border border-maroon/25 bg-ivory/95 p-4 sm:inset-x-5 sm:bottom-5 sm:p-5">
-            <div className="flex justify-between text-xs text-charcoal-muted"><span>EXAMPLE BOOKING</span><span>KVL-26-0418</span></div>
-            <p className="font-display text-lg font-bold sm:text-xl">Archanai for Amma · Rohini nakshatra</p>
-            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              {['Paid', 'Temple confirmed', 'Priest performing', 'Darshan video'].map((s, i) => (
-                <div key={s} className={`border-t-[3px] pt-1.5 ${i < 3 ? 'border-maroon' : 'border-slot text-charcoal-muted'}`}>{s}</div>
-              ))}
+
+          <Reveal delay={200} className="relative min-w-0 flex-[1_1_400px]">
+            <div className="relative min-h-[420px] overflow-hidden rounded-[32px] shadow-2xl shadow-maroon/20 sm:min-h-[540px]">
+              <HeroSlides />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
             </div>
-          </div>
+            <div className="kvl-float absolute -left-3 top-10 hidden items-center gap-2 rounded-2xl bg-ivory/95 px-4 py-3 text-sm shadow-xl ring-1 ring-maroon/15 sm:flex">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-maroon text-onaccent"><Icon name="check" size={16} strokeWidth={2.6} /></span>
+              <span><b>Archanai performed</b><br /><span className="text-charcoal-muted">Rohini · for Amma</span></span>
+            </div>
+            <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-maroon/20 bg-ivory/95 p-4 backdrop-blur sm:inset-x-5 sm:bottom-5 sm:p-5">
+              <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-charcoal-muted"><span>Example booking</span><span>KVL-2026-0418</span></div>
+              <p className="mt-1 font-display text-lg font-bold sm:text-xl">Archanai for Amma · Rohini nakshatra</p>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                {['Paid', 'Temple confirmed', 'Priest performing', 'Darshan video'].map((s, i) => (
+                  <div key={s} className={`border-t-[3px] pt-1.5 ${i < 3 ? 'border-maroon' : 'border-slot text-charcoal-muted'}`}>{s}</div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* TOWN MARQUEE */}
+      <section className="border-y border-maroon/10 bg-surface py-4">
+        <Marquee speed={45}>
+          {TOWNS.map((tw) => (
+            <span key={tw} className="inline-flex items-center gap-10 whitespace-nowrap font-mono text-sm text-charcoal-muted">
+              {tw}<span className="text-maroon">✦</span>
+            </span>
+          ))}
+        </Marquee>
+      </section>
+
+      {/* NUMBERS */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-5">
+          {STATS.map(([n, suf, label], i) => (
+            <Reveal key={label} delay={i * 90} className={i === 4 ? 'col-span-2 sm:col-span-1' : ''}>
+              <p className="font-display text-4xl font-extrabold text-charcoal sm:text-5xl"><CountUp to={n} suffix={suf} /></p>
+              <p className="mt-1 text-sm text-charcoal-muted">{label}</p>
+            </Reveal>
+          ))}
         </div>
       </section>
 
       {/* WHO FOR */}
       <section className="kolam border-y border-maroon/10 bg-ivory-deep">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
-          <h2 className="text-3xl font-bold sm:text-4xl">Who is this prayer for?</h2>
+          <h2 data-reveal className="text-3xl font-bold sm:text-4xl">Who is this prayer for?</h2>
           <p className="mt-2 text-charcoal-muted">Each temple decides which rituals it performs for each. We only show what it allows.</p>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
-            {WHO.map((w) => (
-              <Link key={w.t} href="/temples" className="flex flex-col gap-2 rounded-[18px] border border-maroon/20 bg-ivory p-5 text-charcoal hover:border-maroon">
-                <Icon d={w.d} />
+            {WHO.map((w, i) => (
+              <Link key={w.t} href="/temples" data-reveal style={{ '--d': `${i * 60}ms` } as any} className="lift flex flex-col gap-2 rounded-[18px] border border-maroon/20 bg-ivory p-5 text-charcoal hover:border-maroon">
+                <PathIcon d={w.d} />
                 <b className="text-lg">{w.t}</b>
                 <span className="text-sm text-charcoal-muted">{w.s}</span>
               </Link>
@@ -157,7 +211,7 @@ export default function Home() {
         <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="eyebrow">நவக்கிரக தலங்கள் · கோயில்கள்</p>
-            <h2 className="mt-1 text-3xl font-bold sm:text-4xl">Partner temples</h2>
+            <h2 data-reveal className="mt-1 text-3xl font-bold sm:text-4xl">Partner temples</h2>
             <p className="mt-2 max-w-2xl text-charcoal-muted">Each temple is listed only after it gives written permission. Prices are set by the temple.</p>
           </div>
           <Link href="/temples" className="btn-ghost">See all temples</Link>
@@ -169,7 +223,7 @@ export default function Home() {
         ) : (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
             {temples.map((tp) => (
-              <Link key={tp.id} href={`/temples/${tp.slug}`} className="flex flex-col overflow-hidden rounded-[20px] bg-surface text-charcoal transition hover:-translate-y-0.5">
+              <Link key={tp.id} href={`/temples/${tp.slug}`} className="lift zoom flex flex-col overflow-hidden rounded-[20px] bg-surface text-charcoal">
                 {tp.coverImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={tp.coverImageUrl} alt="" className="aspect-[16/10] w-full object-cover" />
@@ -197,11 +251,11 @@ export default function Home() {
       {/* SACRED PLACES (real photos, information only) */}
       <section className="mx-auto max-w-6xl px-4 pb-6 pt-10 sm:px-8">
         <p className="eyebrow">தமிழ்நாட்டின் புண்ணிய தலங்கள்</p>
-        <h2 className="mt-1 text-3xl font-bold sm:text-4xl">Sacred temples of Tamil Nadu</h2>
+        <h2 data-reveal className="mt-1 text-3xl font-bold sm:text-4xl">Sacred temples of Tamil Nadu</h2>
         <p className="mt-2 max-w-2xl text-charcoal-muted">Some of the temples devotees ask us about most. Booking opens only when a temple joins as a partner.</p>
         <div className={`mt-7 ${ROW}`}>
-          {SACRED_PLACES.map((p) => (
-            <Link key={p.name} href={`/temples?q=${encodeURIComponent(p.place.split(',')[0])}`} className="overflow-hidden rounded-[20px] bg-surface text-charcoal">
+          {SACRED_PLACES.map((p, i) => (
+            <Link data-reveal style={{ '--d': `${i * 80}ms` } as any} key={p.name} href={`/temples?q=${encodeURIComponent(p.place.split(',')[0])}`} className="lift zoom overflow-hidden rounded-[20px] bg-surface text-charcoal">
               <CommonsPhoto query={p.query} alt={p.name} width={700} className="aspect-[4/3] w-full" />
               <div className="p-4">
                 <b className="font-display text-lg">{p.name}</b>
@@ -216,11 +270,11 @@ export default function Home() {
       <section className="bg-gradient-to-br from-maroon to-maroon-light py-14 text-white sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-8">
           <p className="font-tamil text-turmeric">நவக்கிரக தலங்கள்</p>
-          <h2 className="mt-1 text-3xl font-bold !text-white sm:text-4xl">The nine Navagraha temples</h2>
+          <h2 data-reveal className="mt-1 text-3xl font-bold !text-white sm:text-4xl">The nine Navagraha temples</h2>
           <p className="mt-2 max-w-2xl text-white/85">Around Kumbakonam, one temple for each of the nine planets. Devotees pray here for graha dosham relief.</p>
           <div className={`mt-7 ${ROW}`}>
-            {NAVAGRAHA.map((g) => (
-              <Link key={g.name} href={`/temples?q=${encodeURIComponent(g.name)}`} className="overflow-hidden rounded-[18px] bg-white/10 ring-1 ring-white/20">
+            {NAVAGRAHA.map((g, i) => (
+              <Link data-reveal style={{ '--d': `${i * 60}ms` } as any} key={g.name} href={`/temples?q=${encodeURIComponent(g.name)}`} className="lift zoom overflow-hidden rounded-[18px] bg-white/10 ring-1 ring-white/20">
                 <CommonsPhoto query={g.query} alt={g.name} width={600} className="aspect-[4/3] w-full" />
                 <div className="p-3.5">
                   <span className="text-xs font-bold uppercase tracking-wide text-turmeric">{g.graha}</span>
@@ -235,11 +289,11 @@ export default function Home() {
       {/* FESTIVALS */}
       <section className="mx-auto max-w-6xl px-4 pb-4 pt-14 sm:px-8 sm:pt-20">
         <p className="eyebrow">திருவிழாக்கள்</p>
-        <h2 className="mt-1 text-3xl font-bold sm:text-4xl">Book ahead for the big festivals</h2>
+        <h2 data-reveal className="mt-1 text-3xl font-bold sm:text-4xl">Book ahead for the big festivals</h2>
         <p className="mt-2 max-w-2xl text-charcoal-muted">Slots fill fast on festival days. Temples open bookings early on Koviloka.</p>
         <div className={`mt-7 ${ROW}`}>
-          {FESTIVALS.map((f) => (
-            <div key={f.name} className="relative overflow-hidden rounded-[20px]">
+          {FESTIVALS.map((f, i) => (
+            <div data-reveal style={{ '--d': `${i * 70}ms` } as any} key={f.name} className="lift zoom relative overflow-hidden rounded-[20px]">
               <CommonsPhoto query={f.query} alt={f.name} width={600} className="aspect-[3/4] w-full sm:aspect-[4/5]" credit />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 text-white">
                 <span className="text-xs font-bold uppercase text-turmeric">{f.month}</span>
@@ -252,7 +306,7 @@ export default function Home() {
 
       {/* NEEDS */}
       <section id="needs" className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-8 sm:pb-20">
-        <h2 className="text-3xl font-bold sm:text-4xl">Pray for what matters now</h2>
+        <h2 data-reveal className="text-3xl font-bold sm:text-4xl">Pray for what matters now</h2>
         <p className="mt-2 text-charcoal-muted">Tell us the intention. We show the temples traditionally visited for it.</p>
         <div className="mt-7 flex flex-wrap gap-3">
           {NEEDS.map((n) => (
@@ -264,10 +318,10 @@ export default function Home() {
       {/* HOW */}
       <section id="how" className="bg-band2 text-band2-ink">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20">
-          <h2 className="!text-band2-ink text-3xl font-bold sm:text-4xl">From your phone to the sanctum</h2>
+          <h2 data-reveal className="!text-band2-ink text-3xl font-bold sm:text-4xl">From your phone to the sanctum</h2>
           <ol className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6">
             {STEPS.map(([n, title, d]) => (
-              <li key={title} className="flex flex-col gap-2">
+              <li key={title} data-reveal style={{ '--d': `${Number(STEPS.findIndex((x) => x[1] === title)) * 90}ms` } as any} className="flex flex-col gap-2">
                 <span className="font-tamil text-5xl leading-none text-turmeric">{n}</span>
                 <b className="text-lg">{title}</b>
                 <span className="opacity-85">{d}</span>
@@ -280,7 +334,7 @@ export default function Home() {
       {/* COSTS + PROMISE */}
       <section className="mx-auto flex max-w-6xl flex-wrap gap-8 px-4 py-14 sm:px-8 sm:py-20">
         <div className="min-w-0 flex-[1_1_420px] rounded-3xl bg-surface p-6 sm:p-9">
-          <h2 className="text-3xl font-bold">Every rupee, accounted for</h2>
+          <h2 data-reveal className="text-3xl font-bold">Every rupee, accounted for</h2>
           <ul className="mt-5 flex flex-col">
             {COSTS.map(([a, b], i) => (
               <li key={a} className={`flex justify-between gap-4 py-3 ${i < COSTS.length - 1 ? 'border-b border-maroon/15' : ''}`}>
@@ -290,9 +344,9 @@ export default function Home() {
           </ul>
         </div>
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-          <h2 className="text-3xl font-bold">Our promise</h2>
+          <h2 data-reveal className="text-3xl font-bold">Our promise</h2>
           {PROMISES.map(([a, b]) => (
-            <div key={a} className="rounded-[18px] border border-maroon/25 p-5">
+            <div key={a} data-reveal className="lift rounded-[18px] border border-maroon/25 p-5">
               <b className="text-maroon">{a}</b>
               <p className="mt-1 text-charcoal-muted">{b}</p>
             </div>
@@ -302,7 +356,7 @@ export default function Home() {
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 sm:px-8">
-        <h2 className="mb-4 text-3xl font-bold">Questions devotees ask</h2>
+        <h2 data-reveal className="mb-4 text-3xl font-bold">Questions devotees ask</h2>
         {FAQ.map(([qq, a]) => (
           <details key={qq} className="border-b border-maroon/15 py-4">
             <summary className="cursor-pointer text-lg font-bold">{qq}</summary>
@@ -315,7 +369,7 @@ export default function Home() {
       <section className="mx-auto mt-16 max-w-6xl px-4 sm:px-8">
         <div className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-maroon-soft p-6 sm:flex-row sm:p-8 sm:items-center">
           <div>
-            <h2 className="text-3xl font-bold">Are you a temple administrator?</h2>
+            <h2 data-reveal className="text-3xl font-bold">Are you a temple administrator?</h2>
             <p className="mt-1 text-charcoal-muted">List your temple, set your own services and rules, and reach devotees worldwide.</p>
           </div>
           <Link href="/partner/register" className="btn-primary">Register your temple</Link>

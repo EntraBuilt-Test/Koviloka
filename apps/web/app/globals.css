@@ -63,3 +63,23 @@ select option, select optgroup { color: #1A1A1A; background: #FFFFFF; }
   .flame { transform-origin: 20px 22px; animation: flame 2.4s ease-in-out infinite; }
   @keyframes flame { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
 }
+
+/* ---------- Motion (EntraBuild-style) ---------- */
+.kvl-caret { animation: kvl-blink 1s steps(1) infinite; }
+@keyframes kvl-blink { 50% { opacity: 0; } }
+.kvl-marquee { animation: kvl-marquee linear infinite; }
+@keyframes kvl-marquee { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.lift { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgb(var(--accent) / .35); }
+.zoom img { transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+.zoom:hover img { transform: scale(1.06); }
+.kvl-glow { background: radial-gradient(60% 60% at 50% 40%, rgb(var(--turmeric) / .18), transparent 70%); }
+@media (prefers-reduced-motion: reduce) {
+  .kvl-caret, .kvl-marquee, .flame { animation: none !important; }
+  .lift:hover, .zoom:hover img { transform: none; }
+}
+.kvl-js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .7s ease-out var(--d, 0ms), transform .7s cubic-bezier(.2,.8,.2,1) var(--d, 0ms); }
+.kvl-js [data-reveal].in { opacity: 1; transform: none; }
+.kvl-float { animation: kvl-float 5s ease-in-out infinite; }
+@keyframes kvl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .kvl-float { animation: none; } }

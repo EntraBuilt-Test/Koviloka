@@ -24,7 +24,8 @@ const config: Config = {
       },
       fontFamily: {
         display: ['var(--font-display)', 'system-ui', 'sans-serif'],
-        serif: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-serif)', 'Georgia', 'serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
         tamil: ['var(--font-tamil)', 'serif'],
       },

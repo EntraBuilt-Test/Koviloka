@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { INDIAN_STATES } from '@/lib/states';
+import { AutoReveal } from '@/components/motion';
 
 function TemplesInner() {
   const params = useSearchParams();
@@ -23,7 +24,8 @@ function TemplesInner() {
   }, [q, state, live]);
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <AutoReveal />
       <h1 className="text-4xl">Explore temples</h1>
       <p className="mt-2 text-charcoal-muted">Only verified partner temples are shown.</p>
 
@@ -48,7 +50,7 @@ function TemplesInner() {
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {temples.map((t) => (
-            <Link key={t.id} href={`/temples/${t.slug}`} className="card overflow-hidden transition hover:-translate-y-0.5">
+            <Link key={t.id} href={`/temples/${t.slug}`} data-reveal className="lift card overflow-hidden">
               {t.coverImageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={t.coverImageUrl} alt={t.name} className="-mx-6 -mt-6 mb-4 aspect-[16/10] w-[calc(100%+3rem)] max-w-none object-cover" />

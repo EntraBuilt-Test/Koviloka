@@ -92,19 +92,19 @@ export function Header() {
     </>
   );
   const auth = user ? (
-    <button className="btn-ghost !py-2" onClick={async () => { await logout(); router.push('/'); }}>Sign out</button>
+    <button className="btn-ghost whitespace-nowrap !py-2" onClick={async () => { await logout(); router.push('/'); }}>Sign out</button>
   ) : (
-    <Link href="/login" className="btn-primary !px-4 !py-2">{t.signin}</Link>
+    <Link href="/login" className="btn-primary whitespace-nowrap !px-4 !py-2">{t.signin}</Link>
   );
 
   return (
     <header className="sticky top-0 z-30 border-b border-maroon/15 bg-ivory/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3">
         <Logo />
-        <nav aria-label="Main" className="ml-auto hidden items-center gap-1 text-[15px] lg:flex [&>a]:rounded-full [&>a]:px-3 [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft">
+        <nav aria-label="Main" className="ml-auto hidden items-center gap-0.5 whitespace-nowrap text-[15px] xl:flex [&>a]:rounded-full [&>a]:px-3 [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft">
           {links}
         </nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
           <span className="hidden sm:inline-flex"><LanguagePicker /></span>
           <ThemeToggle />
           <span className="hidden sm:inline-flex">{auth}</span>
@@ -113,7 +113,7 @@ export function Header() {
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-full border border-maroon/30 bg-surface text-charcoal lg:hidden"
+            className="grid h-11 w-11 place-items-center rounded-full border border-maroon/30 bg-surface text-charcoal xl:hidden"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -122,7 +122,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav aria-label="Mobile" className="border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 lg:hidden">
+        <nav aria-label="Mobile" className="border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 xl:hidden">
           <div className="flex flex-col text-lg [&>a]:border-b [&>a]:border-maroon/10 [&>a]:py-3.5 [&>a]:text-charcoal">{links}</div>
           <div className="mt-4 flex flex-col gap-3 sm:hidden">
             <LanguagePicker id="kvl-lang-m" />
