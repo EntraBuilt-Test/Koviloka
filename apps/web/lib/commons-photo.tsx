@@ -57,15 +57,16 @@ export function CommonsPhoto({
 }: { query: string; alt: string; className?: string; width?: number; credit?: boolean }) {
   const img = useCommonsImage(query, width);
   return (
-    <div className={`relative overflow-hidden bg-slot ${className}`}>
+    // `absolute` callers fill their parent; everyone else is `relative` (never both: they clash).
+    <div className={`${/\babsolute\b/.test(className) ? '' : 'relative'} overflow-hidden bg-slot ${className}`}>
       {img ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={img.src} alt={alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={img.src} alt={alt} loading={/\babsolute\b/.test(className) ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />
           {credit && (
             <a
               href={img.page} target="_blank" rel="noreferrer"
-              className="absolute right-2 top-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] text-white"
+              className="absolute right-1.5 top-1.5 max-w-[80%] truncate rounded bg-black/45 px-1.5 py-0.5 text-[9px] leading-tight text-white/90"
               title={`Photo: ${img.artist} · ${img.license} · Wikimedia Commons`}
             >
               Photo: {img.artist} · {img.license}
