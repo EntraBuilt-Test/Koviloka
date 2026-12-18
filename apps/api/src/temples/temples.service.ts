@@ -71,7 +71,7 @@ export class TemplesService {
     if (t.status !== 'APPROVED' && !privileged) throw new NotFoundException('Temple not found.');
     if (privileged) return t;
     // Public view: strip internal fields
-    const { authorizationDocUrl, statusReason, ...pub } = t;
+    const { authorizationDocUrl, statusReason, razorpayAccountId, ...pub } = t;
     return pub;
   }
 

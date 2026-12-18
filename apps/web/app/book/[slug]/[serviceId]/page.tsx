@@ -6,6 +6,7 @@ import { api, rupees } from '@/lib/api';
 import { RequireLogin } from '@/components/chrome';
 import { Icon, KIND_ICON, KIND_LABEL, type IconName } from '@/lib/icons';
 import { NAKSHATRAS, RASIS } from '@/lib/astro';
+import { Select } from '@/components/select';
 
 type Item = { key: string; profileId?: string; kind: string; label: string; details: Record<string, string> };
 
@@ -59,13 +60,11 @@ function Field({ r, value, onChange }: { r: any; value: string; onChange: (v: st
   const list = r.field === 'NAKSHATRA' ? NAKSHATRAS : r.field === 'RASI' ? RASIS : null;
   if (list)
     return (
-      <label className="block">
+      <div className="block">
         {label}
-        <select className="input !bg-surface" value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">{r.isRequired ? 'Choose…' : 'Not sure / skip'}</option>
-          {list.map(([en, ta]) => <option key={en} value={en}>{en} · {ta}</option>)}
-        </select>
-      </label>
+        <Select value={value} onChange={onChange} searchable placeholder={r.isRequired ? 'Choose…' : 'Not sure / skip'}
+          options={[...(r.isRequired ? [] : [{ value: '', label: 'Not sure / skip' }]), ...list.map(([en, ta]) => ({ value: en, label: en, hint: ta }))]} />
+      </div>
     );
   return (
     <label className="block">

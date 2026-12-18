@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, rupees } from '@/lib/api';
 import { STATUS_LABEL, STATUS_TONE } from '@/lib/status';
 import { RequireLogin } from '@/components/chrome';
+import { Select } from '@/components/select';
+import { Tabs } from '@/components/tabs';
+import { PartnerMusic, PartnerLive, PartnerPrasadam, PartnerDonations, PartnerPayouts } from './extra';
 
 const KINDS = ['PERSON', 'PET', 'VEHICLE', 'PROPERTY', 'BUSINESS', 'OTHER'];
 const FIELDS: [string, string][] = [
@@ -13,7 +16,7 @@ const FIELDS: [string, string][] = [
 
 function Manage({ templeId }: { templeId: string }) {
   const [temple, setTemple] = useState<any>(null);
-  const [tab, setTab] = useState<'bookings' | 'slots' | 'services' | 'deities' | 'staff'>('bookings');
+  const [tab, setTab] = useState('bookings');
   const [error, setError] = useState('');
 
   const loadTemple = useCallback(async () => {
@@ -30,25 +33,27 @@ function Manage({ templeId }: { templeId: string }) {
   if (!temple) return <p className="py-20 text-center">Loading…</p>;
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
       <p className="chip">{temple.status?.replace('_', ' ')} · {temple.fulfilmentMode?.replace('_', ' ').toLowerCase()}</p>
       <h1 className="mt-2 text-4xl">{temple.name}</h1>
       {temple.status === 'PENDING_REVIEW' && (
         <p className="mt-3 rounded-xl bg-gold-soft px-4 py-3 text-sm">Awaiting verification by the Koviloka team. Devotees can’t see this temple yet.</p>
       )}
-      <div className="mt-6 flex gap-2 border-b border-gold/20">
-        {(['bookings', 'slots', 'services', 'deities', 'staff'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-4 py-2 capitalize ${tab === t ? 'border-maroon text-maroon' : 'border-transparent text-charcoal-muted'}`}>
-            {t}
-          </button>
-        ))}
-      </div>
+      <Tabs className="mt-6" value={tab} onChange={setTab} tabs={[
+        { id: 'bookings', label: 'Bookings' }, { id: 'slots', label: 'Slots' }, { id: 'services', label: 'Services' },
+        { id: 'donations', label: 'Donations' }, { id: 'payouts', label: 'Payouts' }, { id: 'music', label: 'Music' },
+        { id: 'live', label: 'Live' }, { id: 'prasadam', label: 'Prasadam' }, { id: 'deities', label: 'Deities' }, { id: 'staff', label: 'Staff' },
+      ]} />
       {tab === 'bookings' && <Bookings temple={temple} />}
       {tab === 'slots' && <Slots temple={temple} />}
       {tab === 'services' && <Services temple={temple} />}
       {tab === 'deities' && <Deities temple={temple} onChange={loadTemple} />}
       {tab === 'staff' && <Staff templeId={temple.id} />}
+      {tab === 'donations' && <PartnerDonations temple={temple} />}
+      {tab === 'payouts' && <PartnerPayouts temple={temple} />}
+      {tab === 'music' && <PartnerMusic temple={temple} />}
+      {tab === 'live' && <PartnerLive temple={temple} />}
+      {tab === 'prasadam' && <PartnerPrasadam temple={temple} />}
     </div>
   );
 }
@@ -150,10 +155,8 @@ function Slots({ temple }: { temple: any }) {
   return (
     <div className="mt-6">
       <div className="card grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-        <label className="lg:col-span-2"><span className="label">Service</span>
-          <select className="input" value={serviceId} onChange={(e) => setServiceId(e.target.value)}>
-            {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select></label>
+        <div className="lg:col-span-2"><span className="label">Service</span>
+          <Select value={serviceId} onChange={setServiceId} options={services.map((s) => ({ value: s.id, label: s.name }))} /></div>
         <label><span className="label">From</span><input type="date" className="input" value={f.fromDate} onChange={(e) => setF({ ...f, fromDate: e.target.value })} /></label>
         <label><span className="label">To</span><input type="date" className="input" value={f.toDate} onChange={(e) => setF({ ...f, toDate: e.target.value })} /></label>
         <label><span className="label">People per slot</span><input className="input" inputMode="numeric" placeholder="auto" value={f.capacityPerSlot} onChange={(e) => setF({ ...f, capacityPerSlot: e.target.value.replace(/\D/g, '') })} /></label>
@@ -212,14 +215,11 @@ function Services({ temple }: { temple: any }) {
           {error && <p className="error mb-4">{error}</p>}
           <div className="grid gap-4 sm:grid-cols-2">
             <label><span className="label">Service name</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-            <label><span className="label">Category</span>
-              <select className="input" value={f.categoryId} onChange={(e) => setF({ ...f, categoryId: e.target.value })}>
-                <option value="">Choose…</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select></label>
-            <label><span className="label">Deity (optional)</span>
-              <select className="input" value={f.deityId} onChange={(e) => setF({ ...f, deityId: e.target.value })}>
-                <option value="">Any / not specific</option>{temple.deities?.map((d: any) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select></label>
+            <div><span className="label">Category</span>
+              <Select value={f.categoryId} onChange={(v) => setF({ ...f, categoryId: v })} options={cats.map((c) => ({ value: c.id, label: c.name }))} /></div>
+            <div><span className="label">Deity (optional)</span>
+              <Select value={f.deityId} onChange={(v) => setF({ ...f, deityId: v })}
+                options={[{ value: '', label: 'Any / not specific' }, ...(temple.deities ?? []).map((d: any) => ({ value: d.id, label: d.name, hint: d.localName }))]} /></div>
             <label><span className="label">Price (₹)</span><input type="number" min={0} className="input" value={f.priceRupees} onChange={(e) => setF({ ...f, priceRupees: e.target.value })} /></label>
             <label><span className="label">Daily capacity</span><input type="number" min={1} className="input" value={f.dailyCapacity} onChange={(e) => setF({ ...f, dailyCapacity: e.target.value })} /></label>
             <label><span className="label">Duration (minutes)</span><input type="number" min={5} className="input" value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: e.target.value })} /></label>
@@ -235,21 +235,19 @@ function Services({ temple }: { temple: any }) {
           </div>
 
           <p className="label mt-5">What the devotee receives</p>
-          <select className="input max-w-sm" value={f.darshanLevel} onChange={(e) => setF({ ...f, darshanLevel: e.target.value })}>
-            <option value="STANDARD">Completion receipt</option>
-            <option value="RECORDED" disabled={!temple.allowsPhotography && !temple.allowsVideoRecording}>Recorded darshan (photo/video)</option>
-            <option value="LIVE" disabled={!temple.offersLiveDarshan}>Live darshan</option>
-          </select>
+          <Select className="max-w-sm" value={f.darshanLevel} onChange={(v) => setF({ ...f, darshanLevel: v })} options={[
+            { value: 'STANDARD', label: 'Completion receipt' },
+            ...(temple.allowsPhotography || temple.allowsVideoRecording ? [{ value: 'RECORDED', label: 'Recorded darshan (photo/video)' }] : []),
+            ...(temple.offersLiveDarshan ? [{ value: 'LIVE', label: 'Live darshan' }] : []),
+          ]} />
 
           <p className="label mt-5">Details the priest needs (only these will be asked)</p>
           {f.requirements.map((r: any, i: number) => (
             <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
-              <select className="input max-w-52" value={r.field} onChange={(e) => {
-                const reqs = [...f.requirements]; const label = FIELDS.find(([v]) => v === e.target.value)?.[1] ?? '';
-                reqs[i] = { ...r, field: e.target.value, label }; setF({ ...f, requirements: reqs });
-              }}>
-                {FIELDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
+              <Select className="w-52" value={r.field} onChange={(v) => {
+                const reqs = [...f.requirements]; const label = FIELDS.find(([x]) => x === v)?.[1] ?? '';
+                reqs[i] = { ...r, field: v, label }; setF({ ...f, requirements: reqs });
+              }} options={FIELDS.map(([v, l]) => ({ value: v, label: l }))} />
               <input className="input max-w-60" value={r.label} onChange={(e) => {
                 const reqs = [...f.requirements]; reqs[i] = { ...r, label: e.target.value }; setF({ ...f, requirements: reqs });
               }} />
@@ -335,10 +333,8 @@ function Staff({ templeId }: { templeId: string }) {
     <div className="mt-6">
       <div className="card grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end">
         <label><span className="label">Their Koviloka email or phone (+91…)</span><input className="input" value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></label>
-        <label><span className="label">Role</span>
-          <select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            <option value="PRIEST">Priest</option><option value="TEMPLE_STAFF">Temple staff</option><option value="TEMPLE_ADMIN">Temple admin</option>
-          </select></label>
+        <div><span className="label">Role</span>
+          <Select value={role} onChange={setRole} options={[{ value: 'PRIEST', label: 'Priest' }, { value: 'TEMPLE_STAFF', label: 'Temple staff' }, { value: 'TEMPLE_ADMIN', label: 'Temple admin' }]} /></div>
         <button className="btn-primary" onClick={add} disabled={!identifier}>Add</button>
         {error && <p className="error sm:col-span-3">{error}</p>}
       </div>

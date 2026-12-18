@@ -13,6 +13,8 @@ import { AdminModule } from './admin/admin.module';
 import { SlotsModule } from './slots/slots.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { PaymentsModule } from './payments/payments.module';
+import { MoneyModule } from './money/money.module';
+import { TempleContentModule } from './temple-content/temple-content.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { HealthController } from './health.controller';
@@ -32,6 +34,8 @@ import { HealthController } from './health.controller';
     SlotsModule,
     BookingsModule,
     PaymentsModule,
+    MoneyModule,
+    TempleContentModule,
   ],
   controllers: [HealthController],
   providers: [

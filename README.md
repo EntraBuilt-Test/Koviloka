@@ -123,3 +123,17 @@ koviloka/
 - `docs/ARCHITECTURE.md`: how the parts connect, the security rules and the booking lifecycle
 - `docs/INTEGRATIONS.md`: every outside account or approval needed to go live
 - `docs/ROADMAP.md`: Phases 2–7 and the mandatory test cases
+
+## Phase 3.5 – Donations, money split, temple music, live darshan, all-temples directory
+
+- **All temples** tab on *Explore temples*: 719 sacred temples (Paadal Petra Sthalam, Divya Desam, Jyotirlinga, Shakti Peetha, Navagraha, Arupadai Veedu…) from the Koviloka temple directory, labelled *Not on Koviloka yet*, with **Request this temple** (counts shown in Super Admin).
+- **Temple page tabs:** Archanai · Donate · Music · Prasadam · Live.
+- **Donations** (Hundi, Annadanam, Abhishekam, Renovation, Go seva) with receipt page.
+- **Money split** through Razorpay Route: temple / priest dakshina / Koviloka fee, see `docs/INTEGRATIONS.md`.
+- **Temple music:** temples release their own recordings (rights confirmed); site-wide player keeps playing across pages.
+- **Live darshan:** temples schedule YouTube Live sessions; devotees watch on the temple page.
+- **Partner portal:** new Donations, Payouts, Music, Live and Prasadam tabs.
+- Home page **For devotees / For temples** switch, custom dropdowns everywhere, site always opens in light mode.
+
+No migration command is needed on Render: the start command runs `prisma db push`, which adds the new tables.
+Locally: `cd apps/api; npx prisma db push; npx prisma generate; npx prisma db seed`.

@@ -320,6 +320,8 @@ model Temple {
   allowsVideoRecording  Boolean        @default(false)
   offersLiveDarshan     Boolean        @default(false)
   authorizationDocUrl   String? // signed authorisation / service agreement
+  razorpayAccountId     String? // Razorpay Route linked account (acc_...) — temple's share is transferred here
+  donationsEnabled      Boolean        @default(true)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 
@@ -336,6 +338,8 @@ model Temple {
   prasadamItems   PrasadamItem[]
   festivals       FestivalEvent[]
   reviews         Review[]
+  donations       Donation[]
+  tracks          Track[]
 
   @@index([status, state, city])
 }
@@ -515,6 +519,7 @@ model PriestProfile {
   userId     String   @unique
   templeId   String? // null = Koviloka ops-side officiant (HYBRID / KOVILOKA_OPS temples)
   title      String? // Sivacharyar, Bhattar, Gurukkal...
+  razorpayAccountId String? // Route linked account for the priest's dakshina share
   languages  String[] @default(["ta"])
   isActive   Boolean  @default(true)
   createdAt  DateTime @default(now())
@@ -599,6 +604,8 @@ model CommercialAgreement {
   percentBps       Int? // 1000 = 10.00%
   fixedFeeMinor    Int?
   subscriptionMinor Int?
+  donationFeeBps   Int? // Koviloka's fee on donations, e.g. 300 = 3%
+  priestShareBps   Int? // part of each booking paid straight to the assigned priest, e.g. 1000 = 10%
   settlementCycle  String         @default("WEEKLY")
   validFrom        DateTime
   validTo          DateTime?
@@ -779,4 +786,110 @@ model SystemSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+
+// ---------- Donations, money split, temple music, directory requests ----------
+
+enum DonationPurpose {
+  HUNDI
+  ANNADANAM
+  ABHISHEKAM
+  RENOVATION
+  GO_SEVA
+  GENERAL
+}
+
+enum DonationStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum SplitParty {
+  TEMPLE
+  PRIEST
+  PLATFORM
+}
+
+enum SplitStatus {
+  TRANSFERRED // sent by Razorpay Route
+  PENDING_MANUAL // no linked account yet; paid in the weekly settlement
+  RETAINED // Koviloka's own fee, stays in our account
+  FAILED
+}
+
+model Donation {
+  id                String          @id @default(cuid())
+  reference         String          @unique // KVD-YYYY-XXXXXX
+  templeId          String
+  devoteeId         String?
+  donorName         String
+  anonymous         Boolean         @default(false)
+  purpose           DonationPurpose @default(HUNDI)
+  message           String?
+  amountMinor       Int
+  currency          String          @default("INR")
+  status            DonationStatus  @default(PENDING)
+  provider          String
+  providerOrderId   String?         @unique
+  providerPaymentId String?         @unique
+  isSandbox         Boolean         @default(true)
+  paidAt            DateTime?
+  createdAt         DateTime        @default(now())
+
+  temple Temple @relation(fields: [templeId], references: [id])
+
+  @@index([templeId, createdAt])
+}
+
+/// One row per party per payment: how a booking or donation was split.
+model PaymentSplit {
+  id          String      @id @default(cuid())
+  sourceKind  String // BOOKING | DONATION
+  sourceId    String
+  templeId    String
+  party       SplitParty
+  accountId   String? // Razorpay linked account, if any
+  amountMinor Int
+  status      SplitStatus
+  transferId  String? // Razorpay trf_...
+  note        String?
+  createdAt   DateTime    @default(now())
+
+  @@index([templeId, createdAt])
+  @@index([sourceKind, sourceId])
+}
+
+/// Devotional music released by a temple (the temple confirms it owns the rights).
+model Track {
+  id              String   @id @default(cuid())
+  templeId        String
+  title           String
+  artist          String?
+  deityName       String?
+  language        String   @default("ta")
+  audioUrl        String // https link to the temple's own audio file (mp3/m4a)
+  coverUrl        String?
+  durationSec     Int?
+  rightsConfirmed Boolean  @default(false)
+  isPublished     Boolean  @default(true)
+  releasedAt      DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  temple Temple @relation(fields: [templeId], references: [id], onDelete: Cascade)
+
+  @@index([templeId, releasedAt])
+}
+
+/// "Request this temple" taps from the all-temples directory.
+model TempleRequest {
+  id        String   @id @default(cuid())
+  state     String
+  town      String
+  temple    String
+  count     Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@unique([state, town, temple])
 }

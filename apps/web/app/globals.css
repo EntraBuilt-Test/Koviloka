@@ -83,3 +83,11 @@ select option, select optgroup { color: #1A1A1A; background: #FFFFFF; }
 .kvl-float { animation: kvl-float 5s ease-in-out infinite; }
 @keyframes kvl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .kvl-float { animation: none; } }
+.kvl-pop { animation: kvl-pop .18s cubic-bezier(.2,.8,.2,1); }
+@keyframes kvl-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kvl-pop { animation: none; } }
+.kvl-flow { background-image: linear-gradient(90deg, rgb(var(--turmeric)) 40%, transparent 40%); background-size: 16px 100%; animation: kvl-flow 1s linear infinite; }
+@media (max-width: 1023px) { .kvl-flow { background-image: linear-gradient(180deg, rgb(var(--turmeric)) 40%, transparent 40%); background-size: 100% 16px; animation-name: kvl-flow-y; } }
+@keyframes kvl-flow { to { background-position: 16px 0; } }
+@keyframes kvl-flow-y { to { background-position: 0 16px; } }
+@media (prefers-reduced-motion: reduce) { .kvl-flow { animation: none; } }

@@ -54,3 +54,11 @@ services:
         value: "15"
       - key: SERVICE_FEE_BPS
         value: "0"
+      - key: ROUTE_ENABLED
+        value: "false"     # set "true" after Razorpay activates Route and temples have linked accounts
+      - key: DEFAULT_BOOKING_FEE_BPS
+        value: "1000"      # 10% Koviloka fee on bookings (a temple's signed agreement overrides this)
+      - key: DEFAULT_DONATION_FEE_BPS
+        value: "300"       # 3% on donations
+      - key: DEFAULT_PRIEST_SHARE_BPS
+        value: "0"

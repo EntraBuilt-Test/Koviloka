@@ -35,3 +35,24 @@ Each integration is behind an adapter (like `OtpSender`), so the console/sandbox
 - Privacy policy and consent text for storing names, birth stars and videos
 - Refund and cancellation policy
 - Trademark and domain check for "Koviloka"
+
+## Money split: Razorpay Route
+
+Every booking and donation is paid into **Koviloka's** Razorpay account, then split straight away:
+
+| Share | Who gets it | How |
+|---|---|---|
+| Temple share | Temple's bank account | Razorpay Route transfer to the temple's linked account (`acc_…`). Booking money is sent **on hold** and released after the Archanai is completed (refunds stay possible). Donations go straight through. |
+| Priest dakshina | Assigned priest | Recorded on payment, paid after the priest completes the Archanai. |
+| Koviloka fee | Entraiot Solutions | Stays in Koviloka's account. |
+
+Percentages come from the temple's signed **Commercial Agreement** (`percentBps`, `priestShareBps`, `donationFeeBps`); if none, the `DEFAULT_*_BPS` environment values apply. Each split is stored in `PaymentSplit` and shown to the temple in **Partner portal → Payouts**.
+
+To switch it on:
+1. Ask Razorpay to activate **Route** on the Koviloka account (needs company KYC; approval by Shalini L, MD & CEO, and Salvin Jones).
+2. For each temple: Razorpay dashboard → Route → **Add account** with the temple trust's bank and KYC → copy the `acc_…` id.
+3. Koviloka Super Admin → temple → **Payout account** → paste `acc_…` → Save.
+4. Set `ROUTE_ENABLED=true` on the API server.
+
+Until then, the temple share is recorded as *In weekly settlement* and paid by bank transfer.
+Razorpay's own gateway fee is charged to Koviloka's account.

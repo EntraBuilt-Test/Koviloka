@@ -3,7 +3,9 @@ import {
   NotFoundException, Post, Req, UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { DonationPurpose } from '@prisma/client';
+import { MoneyModule, SplitService } from '../money/money.module';
 import type { Request } from 'express';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,12 +13,21 @@ import { AuditService } from '../audit/audit.service';
 import { BookingsModule } from '../bookings/bookings.module';
 import { BookingsService } from '../bookings/bookings.service';
 import { CurrentUser, Public } from '../common/decorators';
+import { assertTempleAccess } from '../common/temple-access';
+import { Get, Param } from '@nestjs/common';
 import { AuthUser } from '../common/types';
 import { RazorpayClient, checkoutSignatureValid, webhookSignatureValid } from './razorpay';
 
 class CheckoutDto { @IsString() bookingReference: string; }
 class VerifyDto { @IsString() orderId: string; @IsString() paymentId: string; @IsString() signature: string; }
 class SandboxDto { @IsString() orderId: string; }
+class DonateDto {
+  @IsInt() @Min(1000) @Max(50_000_000) amountMinor: number; // ₹10 – ₹5,00,000
+  @IsOptional() @IsEnum(DonationPurpose) purpose?: DonationPurpose;
+  @IsString() @Length(2, 80) donorName: string;
+  @IsOptional() @IsBoolean() anonymous?: boolean;
+  @IsOptional() @IsString() @Length(0, 300) message?: string;
+}
 
 /**
  * PAYMENT_PROVIDER:
@@ -29,7 +40,7 @@ const provider = () => (process.env.PAYMENT_PROVIDER ?? 'sandbox') as 'razorpay'
 @Injectable()
 export class PaymentsService {
   private log = new Logger('Payments');
-  constructor(private prisma: PrismaService, private bookings: BookingsService, private audit: AuditService) {}
+  constructor(private prisma: PrismaService, private bookings: BookingsService, private audit: AuditService, private split: SplitService) {}
 
   private rzp() {
     const id = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
@@ -115,6 +126,100 @@ export class PaymentsService {
     const payment = await this.prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
     if (updated.count) await this.audit.log({ action: 'PAYMENT_CAPTURED', entityType: 'Payment', entityId: paymentId, after: { providerPaymentId, method } });
     await this.bookings.markPaid(payment.bookingId);
+    // Split only money we will keep: a booking that went to REFUND_PENDING is not split.
+    const b = await this.prisma.booking.findUniqueOrThrow({ where: { id: payment.bookingId }, select: { status: true, templeId: true } });
+    if (b.status === 'PAID') {
+      await this.split.splitPayment('BOOKING', payment.bookingId, b.templeId, payment.amountMinor, payment.currency, providerPaymentId, payment.isSandbox)
+        .catch((e) => this.log.error(`Split failed for booking ${payment.bookingId}: ${e?.message ?? e}`));
+    }
+  }
+
+  // ---------- Donations ----------
+
+  async donate(templeId: string, dto: DonateDto, user?: AuthUser) {
+    const t = await this.prisma.temple.findUnique({ where: { id: templeId }, select: { id: true, name: true, status: true, donationsEnabled: true } });
+    if (!t || t.status !== 'APPROVED') throw new NotFoundException('Temple not found.');
+    if (!t.donationsEnabled) throw new BadRequestException('This temple is not accepting online donations right now.');
+    const p = provider();
+    if (p === 'sandbox' && process.env.NODE_ENV === 'production') throw new ForbiddenException('Sandbox payments are disabled in production.');
+    const reference = `KVD-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const orderId = p === 'razorpay'
+      ? (await this.rzp().createOrder(dto.amountMinor, 'INR', reference, { donation: reference, temple: t.name.slice(0, 60) })).id
+      : `sandbox_donation_${reference}_${Date.now()}`;
+    await this.prisma.donation.create({
+      data: {
+        reference, templeId, devoteeId: user?.id ?? null, donorName: dto.donorName.trim(), anonymous: !!dto.anonymous,
+        purpose: dto.purpose ?? 'HUNDI', message: dto.message?.trim() || null, amountMinor: dto.amountMinor,
+        provider: p, providerOrderId: orderId, isSandbox: p === 'sandbox' || (process.env.RAZORPAY_KEY_ID ?? '').startsWith('rzp_test_'),
+      },
+    });
+    const rule = await this.split.ruleFor(templeId, 'DONATION');
+    return {
+      provider: p, keyId: p === 'razorpay' ? process.env.RAZORPAY_KEY_ID : null, orderId, amount: dto.amountMinor, currency: 'INR',
+      reference, description: `Donation – ${t.name}`, kovilokaFeePct: rule.platformBps / 100,
+    };
+  }
+
+  async verifyDonation(dto: VerifyDto) {
+    const d = await this.prisma.donation.findUnique({ where: { providerOrderId: dto.orderId } });
+    if (!d || d.provider !== 'razorpay') throw new NotFoundException('Donation not found.');
+    if (!checkoutSignatureValid(dto.orderId, dto.paymentId, dto.signature, process.env.RAZORPAY_KEY_SECRET ?? '')) throw new BadRequestException('Payment could not be verified.');
+    const rzp = this.rzp();
+    let remote = await rzp.fetchPayment(dto.paymentId);
+    if (remote.order_id !== dto.orderId || remote.amount !== d.amountMinor) throw new BadRequestException('Payment details do not match this donation.');
+    if (remote.status === 'authorized') { await rzp.capture(dto.paymentId, d.amountMinor, d.currency); remote = await rzp.fetchPayment(dto.paymentId); }
+    if (remote.status !== 'captured') throw new BadRequestException(`Payment is ${remote.status}, not complete yet.`);
+    await this.settleDonation(d.id, dto.paymentId);
+    return { status: 'PAID', reference: d.reference };
+  }
+
+  async sandboxDonation(dto: SandboxDto) {
+    if (provider() !== 'sandbox' || process.env.NODE_ENV === 'production') throw new ForbiddenException('Sandbox payments are off.');
+    const d = await this.prisma.donation.findUnique({ where: { providerOrderId: dto.orderId } });
+    if (!d || d.provider !== 'sandbox') throw new NotFoundException('Donation not found.');
+    await this.settleDonation(d.id, `sandbox_pay_${Date.now()}`);
+    return { status: 'PAID', reference: d.reference, sandbox: true };
+  }
+
+  private async settleDonation(id: string, providerPaymentId: string) {
+    const res = await this.prisma.donation.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'PAID', providerPaymentId, paidAt: new Date() } });
+    const d = await this.prisma.donation.findUniqueOrThrow({ where: { id } });
+    if (!res.count) return d;
+    await this.audit.log({ action: 'DONATION_PAID', entityType: 'Donation', entityId: id, templeId: d.templeId, after: { amountMinor: d.amountMinor } });
+    await this.split.splitPayment('DONATION', id, d.templeId, d.amountMinor, d.currency, providerPaymentId, d.isSandbox)
+      .catch((e) => this.log.error(`Split failed for donation ${id}: ${e?.message ?? e}`));
+    return d;
+  }
+
+  async donationReceipt(reference: string) {
+    const d = await this.prisma.donation.findUnique({ where: { reference }, include: { temple: { select: { name: true, slug: true } } } });
+    if (!d) throw new NotFoundException('Donation not found.');
+    const splits = await this.prisma.paymentSplit.findMany({ where: { sourceKind: 'DONATION', sourceId: d.id }, select: { party: true, amountMinor: true } });
+    return {
+      reference: d.reference, status: d.status, amountMinor: d.amountMinor, purpose: d.purpose, donorName: d.anonymous ? 'Anonymous' : d.donorName,
+      temple: d.temple, paidAt: d.paidAt, isSandbox: d.isSandbox, orderId: d.status === 'PENDING' ? d.providerOrderId : undefined, provider: d.provider,
+      keyId: d.status === 'PENDING' && d.provider === 'razorpay' ? process.env.RAZORPAY_KEY_ID : undefined,
+      split: Object.fromEntries(splits.map((s) => [s.party, s.amountMinor])),
+    };
+  }
+
+  async recentDonors(slug: string) {
+    const t = await this.prisma.temple.findUnique({ where: { slug }, select: { id: true } });
+    if (!t) throw new NotFoundException('Temple not found.');
+    const [recent, agg] = await Promise.all([
+      this.prisma.donation.findMany({ where: { templeId: t.id, status: 'PAID' }, orderBy: { paidAt: 'desc' }, take: 8, select: { donorName: true, anonymous: true, purpose: true, paidAt: true } }),
+      this.prisma.donation.aggregate({ where: { templeId: t.id, status: 'PAID' }, _count: true }),
+    ]);
+    const rule = await this.split.ruleFor(t.id, 'DONATION');
+    return { count: agg._count, kovilokaFeePct: rule.platformBps / 100, recent: recent.map((r) => ({ name: r.anonymous ? 'A devotee' : r.donorName.split(' ')[0], purpose: r.purpose, paidAt: r.paidAt })) };
+  }
+
+  async templeDonations(user: AuthUser, templeId: string) {
+    assertTempleAccess(user, templeId, ['TEMPLE_ADMIN']);
+    return this.prisma.donation.findMany({
+      where: { templeId, status: 'PAID' }, orderBy: { paidAt: 'desc' }, take: 300,
+      select: { reference: true, donorName: true, anonymous: true, purpose: true, message: true, amountMinor: true, paidAt: true, isSandbox: true },
+    });
   }
 
   async webhook(rawBody: Buffer | undefined, signature: string | undefined, eventId: string | undefined) {
@@ -137,7 +242,12 @@ export class PaymentsService {
     const entity = body.payload?.payment?.entity;
     if (!entity?.order_id) return { ok: true };
     const payment = await this.prisma.payment.findUnique({ where: { providerOrderId: entity.order_id } });
-    if (!payment) return { ok: true };
+    if (!payment) {
+      const d = await this.prisma.donation.findUnique({ where: { providerOrderId: entity.order_id } });
+      if (d && (body.event === 'payment.captured' || body.event === 'order.paid') && entity.amount === d.amountMinor) await this.settleDonation(d.id, entity.id);
+      else if (d && body.event === 'payment.failed') await this.prisma.donation.updateMany({ where: { id: d.id, status: 'PENDING' }, data: { status: 'FAILED' } });
+      return { ok: true };
+    }
     await this.prisma.paymentEvent.update({ where: { providerEventId: id }, data: { paymentId: payment.id } });
 
     if (body.event === 'payment.captured' || body.event === 'order.paid') {
@@ -192,5 +302,50 @@ export class PaymentsController {
   }
 }
 
-@Module({ imports: [BookingsModule], controllers: [PaymentsController], providers: [PaymentsService] })
+@ApiTags('donations')
+@Controller()
+export class DonationsController {
+  constructor(private payments: PaymentsService) {}
+
+  /** Anyone can donate; if signed in, the donation is linked to their account. */
+  @Public()
+  @Post('temples/:templeId/donations')
+  donate(@Param('templeId') templeId: string, @Body() dto: DonateDto, @CurrentUser() u?: AuthUser) {
+    return this.payments.donate(templeId, dto, u);
+  }
+
+  @Public()
+  @Post('donations/verify')
+  @HttpCode(200)
+  verify(@Body() dto: VerifyDto) {
+    return this.payments.verifyDonation(dto);
+  }
+
+  @Public()
+  @Post('donations/sandbox/complete')
+  @HttpCode(200)
+  sandbox(@Body() dto: SandboxDto) {
+    return this.payments.sandboxDonation(dto);
+  }
+
+  @Public()
+  @Get('donations/:reference')
+  receipt(@Param('reference') reference: string) {
+    return this.payments.donationReceipt(reference);
+  }
+
+  @Public()
+  @Get('temples/by-slug/:slug/donors')
+  donors(@Param('slug') slug: string) {
+    return this.payments.recentDonors(slug);
+  }
+
+  @ApiBearerAuth()
+  @Get('temples/:templeId/donations')
+  list(@CurrentUser() u: AuthUser, @Param('templeId') templeId: string) {
+    return this.payments.templeDonations(u, templeId);
+  }
+}
+
+@Module({ imports: [BookingsModule, MoneyModule], controllers: [PaymentsController, DonationsController], providers: [PaymentsService] })
 export class PaymentsModule {}

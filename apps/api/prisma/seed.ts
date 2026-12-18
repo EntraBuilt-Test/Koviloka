@@ -130,6 +130,27 @@ async function main() {
       },
     });
   }
+  // Demo prasadam, live darshan schedule and a demo fee agreement (all clearly DEMO)
+  await prisma.temple.update({ where: { id: temple.id }, data: { offersLiveDarshan: true, donationsEnabled: true } });
+  if ((await prisma.prasadamItem.count({ where: { templeId: temple.id } })) === 0) {
+    await prisma.prasadamItem.createMany({
+      data: [
+        { templeId: temple.id, name: 'Vibhuti & kumkum packet (DEMO)', description: 'Blessed after your Archanai.', priceMinor: 5000 },
+        { templeId: temple.id, name: 'Panchamirtham jar (DEMO)', description: 'Within India only.', priceMinor: 25000 },
+      ],
+    });
+  }
+  if ((await prisma.darshanSession.count({ where: { templeId: temple.id } })) === 0) {
+    const d = new Date(Date.now() + 2 * 86_400_000);
+    d.setUTCHours(0, 30, 0, 0); // 06:00 IST
+    await prisma.darshanSession.create({ data: { templeId: temple.id, title: 'Morning Kala Sandhi pooja (DEMO)', scheduledAt: d } });
+  }
+  if ((await prisma.commercialAgreement.count({ where: { templeId: temple.id } })) === 0) {
+    await prisma.commercialAgreement.create({
+      data: { templeId: temple.id, type: 'PERCENTAGE', percentBps: 1000, priestShareBps: 1000, donationFeeBps: 300, validFrom: new Date('2026-01-01') },
+    });
+  }
+
   // Demo slots: next 30 days, three times a day, for every demo service
   const services = await prisma.templeService.findMany({ where: { templeId: temple.id } });
   const start = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00.000Z');

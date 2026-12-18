@@ -22,7 +22,7 @@ function safeEqual(a: string, b: string) {
 export class RazorpayClient {
   constructor(private keyId: string, private keySecret: string) {}
 
-  private async call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  private async call<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<T> {
     const res = await fetch(`https://api.razorpay.com/v1${path}`, {
       method,
       headers: {
@@ -44,6 +44,20 @@ export class RazorpayClient {
 
   fetchPayment(paymentId: string) {
     return this.call<{ id: string; order_id: string; amount: number; currency: string; status: string; method?: string }>('GET', `/payments/${paymentId}`);
+  }
+
+  /**
+   * Razorpay Route: move parts of a captured payment to linked accounts (temple, priest).
+   * on_hold keeps the money with Razorpay until we release it (e.g. after the Archanai is done).
+   */
+  transfer(paymentId: string, transfers: { account: string; amount: number; currency: string; notes?: Record<string, string>; on_hold?: boolean }[]) {
+    return this.call<{ items: { id: string; recipient: string; amount: number }[] }>('POST', `/payments/${paymentId}/transfers`, {
+      transfers: transfers.map((t) => ({ ...t, on_hold: t.on_hold ? 1 : 0 })),
+    });
+  }
+
+  releaseTransfer(transferId: string) {
+    return this.call<{ id: string; on_hold: boolean }>('PATCH', `/transfers/${transferId}`, { on_hold: 0 });
   }
 
   capture(paymentId: string, amount: number, currency: string) {

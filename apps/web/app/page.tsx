@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 import { usePrefs } from '@/lib/preferences';
 import { AutoReveal, CountUp, GlyphField, Marquee, Reveal, Typewriter } from '@/components/motion';
 import { Icon } from '@/lib/icons';
+import { Tabs } from '@/components/tabs';
+import { ForTemples } from '@/components/for-temples';
 
 const PathIcon = ({ d }: { d: string }) => (
   <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--accent))" strokeWidth="1.6" aria-hidden="true"><path d={d} /></svg>
@@ -95,6 +97,7 @@ export default function Home() {
   const router = useRouter();
   const { t, pending, langName, lang } = usePrefs();
   const [q, setQ] = useState('');
+  const [aud, setAud] = useState('devotees');
   const [temples, setTemples] = useState<any[] | null>(null);
 
   useEffect(() => {
@@ -189,6 +192,15 @@ export default function Home() {
         </div>
       </section>
 
+      {/* AUDIENCE SWITCH */}
+      <div className="sticky top-16 z-20 flex justify-center bg-ivory/85 px-4 py-3 backdrop-blur sm:top-[68px]">
+        <Tabs value={aud} onChange={(v) => { setAud(v); window.scrollTo({ top: (document.getElementById('audience')?.offsetTop ?? 0) - 140, behavior: 'smooth' }); }} tabs={[
+          { id: 'devotees', label: <><Icon name="users" size={16} /> For devotees</> },
+          { id: 'temples', label: <><Icon name="temple" size={16} /> For temples</> },
+        ]} />
+      </div>
+      <div id="audience" />
+      {aud === 'temples' ? <ForTemples /> : <>
       {/* WHO FOR */}
       <section className="kolam border-y border-maroon/10 bg-ivory-deep">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8 sm:py-16">
@@ -353,6 +365,8 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      </>}
 
       {/* FAQ */}
       <section id="faq" className="mx-auto max-w-3xl px-4 sm:px-8">

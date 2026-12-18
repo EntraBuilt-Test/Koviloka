@@ -5,6 +5,7 @@ import { AuthProvider } from '@/lib/api';
 import { PreferencesProvider, THEME_BOOT_SCRIPT } from '@/lib/preferences';
 import { BackButton, Footer, Header } from '@/components/chrome';
 import { ScrollProgress } from '@/components/motion';
+import { PlayerProvider } from '@/lib/player';
 
 const display = Bricolage_Grotesque({ subsets: ['latin'], weight: ['500', '700', '800'], variable: '--font-display' });
 const sans = Mukta_Malar({ subsets: ['latin', 'tamil'], weight: ['400', '500', '700'], variable: '--font-sans' });
@@ -26,11 +27,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <PreferencesProvider>
           <AuthProvider>
+            <PlayerProvider>
             <ScrollProgress />
             <Header />
             <BackButton />
             <main>{children}</main>
             <Footer />
+            </PlayerProvider>
           </AuthProvider>
         </PreferencesProvider>
       </body>

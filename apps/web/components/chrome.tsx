@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Select } from './select';
 import { useAuth } from '@/lib/api';
 import { usePrefs } from '@/lib/preferences';
 import { INDIAN_LANGUAGES, WORLD_LANGUAGES } from '@/lib/languages';
@@ -21,29 +22,13 @@ export function Logo() {
   );
 }
 
-export function LanguagePicker({ id = 'kvl-lang' }: { id?: string }) {
+export function LanguagePicker({ id = 'kvl-lang', full = false }: { id?: string; full?: boolean }) {
   const { lang, setLang } = usePrefs();
+  const opt = (l: { code: string; name: string; native: string }) => ({ value: l.code, label: l.native, hint: l.native === l.name ? undefined : l.name });
   return (
-    <>
-      <label htmlFor={id} className="sr-only">Language</label>
-      <select
-        id={id}
-        value={lang}
-        onChange={(e) => setLang(e.target.value)}
-        className="w-full cursor-pointer rounded-full sm:w-auto sm:max-w-[200px] border border-maroon/30 bg-surface px-3 py-2 text-sm text-charcoal"
-      >
-        <optgroup label="Indian languages">
-          {INDIAN_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>{l.native === l.name ? l.name : `${l.native} · ${l.name}`}</option>
-          ))}
-        </optgroup>
-        <optgroup label="World languages">
-          {WORLD_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>{l.native === l.name ? l.name : `${l.native} · ${l.name}`}</option>
-          ))}
-        </optgroup>
-      </select>
-    </>
+    <Select id={id} size="sm" align="right" value={lang} onChange={setLang} searchable
+      className={full ? 'w-full' : 'w-[170px]'}
+      options={[...INDIAN_LANGUAGES.map(opt), ...WORLD_LANGUAGES.map(opt)]} />
   );
 }
 
@@ -125,7 +110,7 @@ export function Header() {
         <nav aria-label="Mobile" className="border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 xl:hidden">
           <div className="flex flex-col text-lg [&>a]:border-b [&>a]:border-maroon/10 [&>a]:py-3.5 [&>a]:text-charcoal">{links}</div>
           <div className="mt-4 flex flex-col gap-3 sm:hidden">
-            <LanguagePicker id="kvl-lang-m" />
+            <LanguagePicker id="kvl-lang-m" full />
             {auth}
           </div>
         </nav>

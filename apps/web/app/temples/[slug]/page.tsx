@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { api, rupees } from '@/lib/api';
 import { Icon, KIND_ICON, KIND_LABEL } from '@/lib/icons';
 import { AutoReveal, GlyphField } from '@/components/motion';
+import { Tabs } from '@/components/tabs';
+import { DonatePanel, LivePanel, MusicPanel, PrasadamPanel } from './sections';
 
 const DARSHAN: Record<string, [string, string]> = {
   STANDARD: ['Completion receipt', 'check'],
@@ -14,6 +16,9 @@ const DARSHAN: Record<string, [string, string]> = {
 export default function TemplePage({ params }: { params: { slug: string } }) {
   const [t, setT] = useState<any>(null);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState('services');
+  useEffect(() => { const h = window.location.hash.slice(1); if (['services', 'donate', 'music', 'prasadam', 'live'].includes(h)) setTab(h); }, []);
+  const go = (id: string) => { setTab(id); try { history.replaceState(null, '', `#${id}`); } catch { /* ignore */ } };
 
   useEffect(() => {
     api(`/temples/${params.slug}`).then(setT).catch((e) => setError(e.message));
@@ -84,7 +89,21 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
         </section>
       )}
 
-      <section className="mt-10">
+      <div className="sticky top-16 z-20 -mx-4 mt-10 bg-ivory/90 px-4 py-3 backdrop-blur sm:top-[68px] sm:mx-0 sm:px-0">
+        <Tabs value={tab} onChange={go} tabs={[
+          { id: 'services', label: <><Icon name="flame" size={16} /> Archanai</> },
+          ...(bookable && t.donationsEnabled !== false ? [{ id: 'donate', label: <><Icon name="refund" size={16} /> Donate</> }] : []),
+          { id: 'music', label: <><Icon name="sunrise" size={16} /> Music</> },
+          { id: 'prasadam', label: <><Icon name="star" size={16} /> Prasadam</> },
+          ...(t.offersLiveDarshan ? [{ id: 'live', label: <><span className="h-2 w-2 rounded-full bg-current" /> Live</> }] : []),
+        ]} />
+      </div>
+      {tab === 'donate' && <DonatePanel temple={t} />}
+      {tab === 'music' && <MusicPanel temple={t} />}
+      {tab === 'prasadam' && <PrasadamPanel temple={t} />}
+      {tab === 'live' && <LivePanel temple={t} />}
+
+      {tab === 'services' && <section className="mt-6">
         <h2 data-reveal className="text-2xl font-bold sm:text-3xl">Book a service</h2>
         {t.services?.length ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -135,7 +154,7 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
         ) : (
           <p className="card mt-4 text-charcoal-muted">This temple has not published services yet.</p>
         )}
-      </section>
+      </section>}
     </div>
   );
 }
