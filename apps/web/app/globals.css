@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Koviloka – Temple white & kumkum. Values are "R G B" so Tailwind opacity (e.g. ring-gold/20) works. */
+:root {
+  --bg: 255 255 255;        /* #FFFFFF */
+  --card: 246 245 242;      /* #F6F5F2 */
+  --band: 251 244 241;      /* #FBF4F1 */
+  --slot: 233 230 225;      /* #E9E6E1 */
+  --ink: 26 26 26;          /* #1A1A1A */
+  --muted: 92 92 92;        /* #5C5C5C */
+  --accent: 200 16 46;      /* kumkum #C8102E */
+  --hover: 158 12 36;       /* #9E0C24 */
+  --soft: 251 221 226;      /* #FBDDE2 */
+  --turmeric: 244 180 0;    /* #F4B400 */
+  --onaccent: 255 255 255;
+  --band2: 200 16 46;
+  --onband2: 255 255 255;
+  color-scheme: light;
+}
+.dark {
+  --bg: 20 16 18;           /* #141012 */
+  --card: 31 25 27;         /* #1F191B */
+  --band: 26 21 23;         /* #1A1517 */
+  --slot: 43 35 38;         /* #2B2326 */
+  --ink: 247 240 236;       /* #F7F0EC */
+  --muted: 196 182 178;     /* #C4B6B2 */
+  --accent: 240 82 95;      /* #F0525F */
+  --hover: 255 122 133;     /* #FF7A85 */
+  --soft: 58 24 30;         /* #3A181E */
+  --turmeric: 244 180 0;
+  --onaccent: 26 10 12;
+  --band2: 42 12 18;        /* #2A0C12 */
+  --onband2: 247 240 236;
+  color-scheme: dark;
+}
+
+@layer base {
+  body { @apply bg-ivory text-charcoal font-sans antialiased; font-size: 17px; line-height: 1.6; }
+  h1, h2, h3 { @apply font-display text-charcoal; letter-spacing: -0.02em; }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-maroon disabled:opacity-50; }
+  .btn-primary { @apply btn bg-maroon text-onaccent hover:bg-maroon-light; }
+  .btn-gold { @apply btn bg-turmeric text-[#1A1A1A] hover:opacity-90; }
+  .btn-ghost { @apply btn border border-maroon/40 text-maroon hover:bg-maroon-soft; }
+  .card { @apply rounded-xl2 bg-surface p-6 ring-1 ring-maroon/10; }
+  .input { @apply w-full rounded-xl border border-maroon/25 bg-ivory px-4 py-3 text-base text-charcoal outline-none focus:border-maroon focus:ring-2 focus:ring-maroon/25; }
+  .label { @apply mb-1 block text-sm font-medium text-charcoal-muted; }
+  .chip { @apply inline-flex items-center rounded-full bg-maroon-soft px-3 py-1 text-xs font-bold text-maroon; }
+  .error { @apply rounded-xl bg-maroon-soft px-4 py-3 text-sm text-maroon; }
+  .eyebrow { @apply font-tamil text-maroon; }
+  .kolam { background-image: radial-gradient(rgb(var(--accent) / .12) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+}
+
+select option, select optgroup { color: #1A1A1A; background: #FFFFFF; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { animation: reveal .6s ease-out both; }
+  @keyframes reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .flame { transform-origin: 20px 22px; animation: flame 2.4s ease-in-out infinite; }
+  @keyframes flame { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
+}

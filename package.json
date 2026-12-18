@@ -1,0 +1,16 @@
+{
+  "name": "koviloka",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Koviloka – Global Digital Archanai, Pooja & Darshan marketplace (Entraiot Solutions)",
+  "workspaces": ["apps/api", "apps/web"],
+  "scripts": {
+    "db:up": "docker compose up -d postgres",
+    "db:migrate": "npm run prisma:migrate -w apps/api",
+    "db:seed": "npm run prisma:seed -w apps/api",
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "test": "npm run test -w apps/api"
+  }
+}

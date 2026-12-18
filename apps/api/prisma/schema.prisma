@@ -1,0 +1,782 @@
+// ============================================================
+// KOVILOKA – Database schema (Phase 1, complete data model)
+// Entraiot Solutions Private Limited
+//
+// Rules baked in:
+// - Money is stored as integer minor units (paise / cents) + currency code.
+// - Every temple-owned row carries templeId so the API can enforce tenant isolation.
+// - Booking status changes are append-only in BookingStatusHistory (who + when).
+// - No card data is ever stored. Payments keep provider references only.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------- ENUMS ----------------
+
+enum RoleName {
+  DEVOTEE
+  TEMPLE_ADMIN
+  TEMPLE_STAFF
+  PRIEST
+  OPS_STAFF // Central Koviloka operations team
+  SUPPORT
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DELETION_REQUESTED
+  DELETED
+}
+
+enum OtpChannel {
+  SMS
+  EMAIL
+  WHATSAPP
+}
+
+enum OtpPurpose {
+  LOGIN
+  VERIFY_EMAIL
+  VERIFY_PHONE
+  RESET_PASSWORD
+}
+
+enum EntityKind {
+  PERSON
+  PET
+  VEHICLE
+  PROPERTY
+  BUSINESS
+  OTHER
+}
+
+enum TempleStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+// "Both, per temple": each temple chooses who performs/confirms rituals.
+enum FulfilmentMode {
+  TEMPLE_STAFF // temple priests + temple admins confirm
+  KOVILOKA_OPS // central Koviloka ops team coordinates and confirms
+  HYBRID // either may confirm, every action is audited
+}
+
+enum DarshanLevel {
+  STANDARD // confirmation + completion receipt
+  RECORDED // authorised photo/video after the service
+  LIVE // live stream access
+}
+
+enum RequirementField {
+  FULL_NAME
+  NAKSHATRA
+  RASI
+  GOTRA
+  DATE_OF_BIRTH
+  PET_NAME
+  VEHICLE_REGISTRATION
+  PROPERTY_ADDRESS
+  BUSINESS_NAME
+  PRAYER_INTENTION
+  CUSTOM
+}
+
+enum BookingStatus {
+  CREATED
+  PAYMENT_PENDING
+  PAID
+  TEMPLE_CONFIRMED
+  PRIEST_ASSIGNED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  PROOF_AVAILABLE
+  REJECTED_BY_TEMPLE
+  RESCHEDULE_REQUESTED
+  RESCHEDULED
+  CANCELLED
+  REFUND_PENDING
+  REFUNDED
+  SERVICE_EXCEPTION
+  EXPIRED
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED // only set from a verified server-side webhook / API check
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+enum SettlementStatus {
+  PENDING
+  APPROVED
+  PAID
+  ON_HOLD
+}
+
+enum CommissionType {
+  PERCENTAGE
+  FIXED_PER_BOOKING
+  SUBSCRIPTION
+  HYBRID
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+  RECEIPT
+}
+
+enum MediaReview {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DarshanSessionStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  PENDING
+  PACKED
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+  FAILED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_DEVOTEE
+  RESOLVED
+  CLOSED
+}
+
+// ---------------- USERS & AUTH ----------------
+
+model User {
+  id                String     @id @default(cuid())
+  email             String?    @unique
+  phone             String?    @unique // E.164, e.g. +6591234567
+  countryCode       String? // ISO-3166 alpha-2, e.g. SG
+  passwordHash      String?
+  fullName          String
+  preferredLanguage String     @default("en")
+  timeZone          String     @default("Asia/Kolkata")
+  address           String?
+  emailVerifiedAt   DateTime?
+  phoneVerifiedAt   DateTime?
+  status            UserStatus @default(ACTIVE)
+  notificationPrefs Json       @default("{\"email\":true,\"sms\":true,\"whatsapp\":false,\"inApp\":true}")
+  consentAcceptedAt DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  roles         UserRole[]
+  sessions      UserSession[]
+  profiles      DevotionalProfile[]
+  bookings      Booking[]
+  priestProfile PriestProfile?
+  notifications Notification[]
+  tickets       SupportTicket[]   @relation("TicketDevotee")
+  reviews       Review[]
+  auditLogs     AuditLog[]
+}
+
+// A role may be global (templeId null: DEVOTEE, OPS_STAFF, SUPPORT, SUPER_ADMIN)
+// or scoped to one temple (TEMPLE_ADMIN, TEMPLE_STAFF, PRIEST).
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  role      RoleName
+  templeId  String?
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  temple Temple? @relation(fields: [templeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, templeId])
+  @@index([templeId])
+}
+
+model UserSession {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpCode {
+  id          String     @id @default(cuid())
+  destination String // phone (E.164) or email
+  channel     OtpChannel
+  purpose     OtpPurpose
+  codeHash    String
+  attempts    Int        @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([destination, purpose])
+}
+
+// ---------------- DEVOTIONAL PROFILES ----------------
+// One table for people, family members, pets, vehicles, properties and businesses.
+// Common fields are columns; kind-specific details live in `attributes` (validated in the API).
+
+model DevotionalProfile {
+  id           String     @id @default(cuid())
+  ownerId      String
+  kind         EntityKind
+  displayName  String // person/pet name, vehicle label, property or business name
+  relationship String? // Self, Father, Daughter, Friend...
+  gender       String?
+  dateOfBirth  DateTime?
+  rasi         String?
+  nakshatra    String?
+  gotra        String?
+  attributes   Json       @default("{}") // e.g. {"animalType":"Dog"} or {"registrationNo":"TN01AB1234"}
+  archivedAt   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookingProfiles BookingProfile[]
+
+  @@index([ownerId, kind])
+}
+
+// ---------------- TEMPLES ----------------
+
+model Temple {
+  id                    String         @id @default(cuid())
+  slug                  String         @unique
+  name                  String
+  description           String?
+  tradition             String? // Saiva, Vaishnava, Shakta...
+  addressLine           String
+  city                  String
+  state                 String
+  country               String         @default("IN")
+  postalCode            String?
+  latitude              Float?
+  longitude             Float?
+  phone                 String?
+  email                 String?
+  website               String?
+  languages             String[]       @default(["ta", "en"])
+  openingHours          Json           @default("{}")
+  coverImageUrl         String?
+  galleryUrls           String[]       @default([])
+  timeZone              String         @default("Asia/Kolkata")
+  status                TempleStatus   @default(PENDING_REVIEW)
+  statusReason          String?
+  verifiedAt            DateTime?
+  fulfilmentMode        FulfilmentMode @default(TEMPLE_STAFF)
+  allowsPhotography     Boolean        @default(false)
+  allowsVideoRecording  Boolean        @default(false)
+  offersLiveDarshan     Boolean        @default(false)
+  authorizationDocUrl   String? // signed authorisation / service agreement
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  members         UserRole[]
+  deities         Deity[]
+  services        TempleService[]
+  slots           ServiceSlot[]
+  bookings        Booking[]
+  priests         PriestProfile[]
+  settlements     TempleSettlement[]
+  agreements      CommercialAgreement[]
+  media           MediaAsset[]
+  darshanSessions DarshanSession[]
+  prasadamItems   PrasadamItem[]
+  festivals       FestivalEvent[]
+  reviews         Review[]
+
+  @@index([status, state, city])
+}
+
+model Deity {
+  id          String   @id @default(cuid())
+  templeId    String
+  name        String
+  localName   String? // Tamil / Sanskrit name as approved by the temple
+  description String?
+  imageUrl    String?
+  isMain      Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  temple   Temple          @relation(fields: [templeId], references: [id], onDelete: Cascade)
+  services TempleService[]
+
+  @@unique([templeId, name])
+}
+
+// ---------------- SERVICES ----------------
+
+model ServiceCategory {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String // Archanai, Abhishekam, Homam...
+  description String?
+  sortOrder   Int     @default(0)
+
+  services TempleService[]
+}
+
+model TempleService {
+  id                   String       @id @default(cuid())
+  templeId             String
+  deityId              String?
+  categoryId           String
+  name                 String
+  description          String?
+  allowedEntityKinds   EntityKind[] @default([PERSON])
+  priceMinor           Int // INR paise
+  currency             String       @default("INR")
+  durationMinutes      Int          @default(15)
+  dailyCapacity        Int          @default(50)
+  maxProfilesPerBooking Int         @default(5)
+  advanceBookingDays   Int          @default(60)
+  cancellationHours    Int          @default(24) // free cancellation window
+  darshanLevel         DarshanLevel @default(STANDARD)
+  prasadamAvailable    Boolean      @default(false)
+  isActive             Boolean      @default(true)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  temple       Temple               @relation(fields: [templeId], references: [id], onDelete: Cascade)
+  deity        Deity?               @relation(fields: [deityId], references: [id], onDelete: SetNull)
+  category     ServiceCategory      @relation(fields: [categoryId], references: [id])
+  requirements ServiceRequirement[]
+  slots        ServiceSlot[]
+  bookings     Booking[]
+
+  @@index([templeId, isActive])
+}
+
+// Per-service required devotee details. Nothing is forced globally.
+model ServiceRequirement {
+  id          String           @id @default(cuid())
+  serviceId   String
+  field       RequirementField
+  label       String // shown to devotee, e.g. "Nakshatra (birth star)"
+  isRequired  Boolean          @default(true)
+  appliesTo   EntityKind[]     @default([PERSON])
+  helpText    String?
+  sortOrder   Int              @default(0)
+
+  service TempleService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, field, label])
+}
+
+model ServiceSlot {
+  id        String   @id @default(cuid())
+  templeId  String
+  serviceId String
+  date      DateTime @db.Date
+  startTime String // "06:30" in the temple's time zone
+  capacity  Int
+  booked    Int      @default(0) // updated inside a transaction with a row lock (Phase 3)
+  isBlocked Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  temple   Temple        @relation(fields: [templeId], references: [id], onDelete: Cascade)
+  service  TempleService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@unique([serviceId, date, startTime])
+  @@index([templeId, date])
+}
+
+// ---------------- BOOKINGS ----------------
+
+model Booking {
+  id                String        @id @default(cuid())
+  reference         String        @unique // e.g. KVL-2026-000123
+  devoteeId         String
+  templeId          String
+  serviceId         String
+  slotId            String?
+  status            BookingStatus @default(CREATED)
+  scheduledDate     DateTime      @db.Date
+  scheduledTime     String?
+  specialNotes      String?
+  subtotalMinor     Int
+  taxMinor          Int           @default(0)
+  feeMinor          Int           @default(0)
+  totalMinor        Int
+  currency          String        @default("INR")
+  displayCurrency   String? // currency shown to the devotee (e.g. SGD)
+  displayRate       Decimal?      @db.Decimal(18, 8)
+  displayRateAt     DateTime?
+  confirmedBy       FulfilmentMode? // who confirmed: temple staff or Koviloka ops
+  holdExpiresAt     DateTime? // unpaid bookings release the slot after this
+  idempotencyKey    String?       @unique
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  devotee       User                   @relation(fields: [devoteeId], references: [id])
+  temple        Temple                 @relation(fields: [templeId], references: [id])
+  service       TempleService          @relation(fields: [serviceId], references: [id])
+  slot          ServiceSlot?           @relation(fields: [slotId], references: [id])
+  profiles      BookingProfile[]
+  statusHistory BookingStatusHistory[]
+  assignments   PriestAssignment[]
+  payments      Payment[]
+  refunds       Refund[]
+  media         MediaAsset[]
+  shipment      Shipment?
+  tickets       SupportTicket[]
+  review        Review?
+
+  @@index([templeId, scheduledDate, status])
+  @@index([devoteeId, createdAt])
+}
+
+// Snapshot of the profile details at booking time (profiles can be edited later).
+model BookingProfile {
+  id         String   @id @default(cuid())
+  bookingId  String
+  profileId  String?
+  kind       EntityKind
+  snapshot   Json // name, nakshatra, rasi, intention... exactly what the priest needs
+  createdAt  DateTime @default(now())
+
+  booking Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  profile DevotionalProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
+}
+
+model BookingStatusHistory {
+  id         String        @id @default(cuid())
+  bookingId  String
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorId    String? // null = system (e.g. webhook, expiry job)
+  actorRole  RoleName?
+  reason     String?
+  createdAt  DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+}
+
+// ---------------- PRIESTS ----------------
+
+model PriestProfile {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  templeId   String? // null = Koviloka ops-side officiant (HYBRID / KOVILOKA_OPS temples)
+  title      String? // Sivacharyar, Bhattar, Gurukkal...
+  languages  String[] @default(["ta"])
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  temple      Temple?            @relation(fields: [templeId], references: [id], onDelete: SetNull)
+  assignments PriestAssignment[]
+}
+
+model PriestAssignment {
+  id           String    @id @default(cuid())
+  bookingId    String
+  priestId     String
+  assignedById String
+  startedAt    DateTime?
+  completedAt  DateTime?
+  exceptionNote String?
+  createdAt    DateTime  @default(now())
+
+  booking Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  priest  PriestProfile @relation(fields: [priestId], references: [id])
+
+  @@unique([bookingId, priestId])
+}
+
+// ---------------- PAYMENTS ----------------
+
+model Payment {
+  id                String        @id @default(cuid())
+  bookingId         String
+  provider          String // razorpay, stripe...
+  providerOrderId   String?       @unique
+  providerPaymentId String?       @unique
+  amountMinor       Int
+  currency          String
+  status            PaymentStatus @default(CREATED)
+  method            String? // upi, card, netbanking (from provider, never card numbers)
+  verifiedAt        DateTime? // set only after server-side verification
+  isSandbox         Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  booking Booking        @relation(fields: [bookingId], references: [id])
+  events  PaymentEvent[]
+  refunds Refund[]
+}
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  paymentId       String?
+  provider        String
+  providerEventId String   @unique // dedupe webhook retries
+  type            String
+  signatureValid  Boolean
+  payload         Json
+  receivedAt      DateTime @default(now())
+
+  payment Payment? @relation(fields: [paymentId], references: [id])
+}
+
+model Refund {
+  id               String       @id @default(cuid())
+  bookingId        String
+  paymentId        String
+  amountMinor      Int
+  reason           String
+  status           RefundStatus @default(REQUESTED)
+  providerRefundId String?      @unique
+  requestedById    String
+  approvedById     String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  payment Payment @relation(fields: [paymentId], references: [id])
+}
+
+model CommercialAgreement {
+  id               String         @id @default(cuid())
+  templeId         String
+  type             CommissionType
+  percentBps       Int? // 1000 = 10.00%
+  fixedFeeMinor    Int?
+  subscriptionMinor Int?
+  settlementCycle  String         @default("WEEKLY")
+  validFrom        DateTime
+  validTo          DateTime?
+  documentUrl      String?
+  approvedById     String?
+  createdAt        DateTime       @default(now())
+
+  temple Temple @relation(fields: [templeId], references: [id], onDelete: Cascade)
+}
+
+model TempleSettlement {
+  id               String           @id @default(cuid())
+  templeId         String
+  periodStart      DateTime
+  periodEnd        DateTime
+  grossMinor       Int
+  commissionMinor  Int
+  refundsMinor     Int              @default(0)
+  netPayableMinor  Int
+  currency         String           @default("INR")
+  status           SettlementStatus @default(PENDING)
+  payoutReference  String?
+  createdAt        DateTime         @default(now())
+
+  temple Temple @relation(fields: [templeId], references: [id])
+
+  @@index([templeId, periodStart])
+}
+
+// ---------------- MEDIA & DARSHAN ----------------
+
+model MediaAsset {
+  id           String      @id @default(cuid())
+  templeId     String
+  bookingId    String?
+  kind         MediaKind
+  storageKey   String // S3 object key; served only through signed URLs
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String
+  review       MediaReview @default(PENDING)
+  downloadable Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+
+  temple  Temple   @relation(fields: [templeId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
+model DarshanSession {
+  id          String               @id @default(cuid())
+  templeId    String
+  title       String
+  scheduledAt DateTime
+  endsAt      DateTime?
+  status      DarshanSessionStatus @default(SCHEDULED)
+  streamKey   String? // never sent to devotees
+  playbackUrl String?
+  recordingAllowed Boolean         @default(false)
+  createdAt   DateTime             @default(now())
+
+  temple Temple @relation(fields: [templeId], references: [id])
+}
+
+// ---------------- PRASADAM ----------------
+
+model PrasadamItem {
+  id                 String  @id @default(cuid())
+  templeId           String
+  name               String
+  description        String?
+  priceMinor         Int
+  stock              Int?
+  internationalAllowed Boolean @default(false)
+  isActive           Boolean @default(true)
+
+  temple Temple @relation(fields: [templeId], references: [id], onDelete: Cascade)
+}
+
+model Shipment {
+  id           String         @id @default(cuid())
+  bookingId    String         @unique
+  addressJson  Json
+  courier      String?
+  trackingNo   String?
+  chargeMinor  Int            @default(0)
+  status       ShipmentStatus @default(PENDING)
+  dispatchedAt DateTime?
+  deliveredAt  DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+}
+
+// ---------------- ENGAGEMENT & SUPPORT ----------------
+
+model Notification {
+  id        String              @id @default(cuid())
+  userId    String
+  channel   NotificationChannel
+  event     String // BOOKING_CREATED, PAYMENT_SUCCESS...
+  title     String
+  body      String
+  data      Json                @default("{}")
+  sentAt    DateTime?
+  readAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  templeId  String
+  userId    String
+  rating    Int
+  comment   String?
+  published Boolean  @default(false) // moderated; never fabricated
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  temple  Temple  @relation(fields: [templeId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model SupportTicket {
+  id          String       @id @default(cuid())
+  devoteeId   String
+  bookingId   String?
+  category    String // PAYMENT, CANCELLATION, MISSING_DARSHAN, FULFILMENT, OTHER
+  subject     String
+  description String
+  status      TicketStatus @default(OPEN)
+  assignedTo  String?
+  messages    Json         @default("[]")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  devotee User     @relation("TicketDevotee", fields: [devoteeId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+}
+
+model FestivalEvent {
+  id          String   @id @default(cuid())
+  templeId    String?
+  name        String
+  description String?
+  startsOn    DateTime @db.Date
+  endsOn      DateTime? @db.Date
+
+  temple Temple? @relation(fields: [templeId], references: [id], onDelete: Cascade)
+}
+
+// ---------------- PLATFORM ----------------
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String // TEMPLE_APPROVED, SERVICE_UPDATED, ROLE_GRANTED...
+  entityType String
+  entityId   String?
+  templeId   String?
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([templeId, createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
