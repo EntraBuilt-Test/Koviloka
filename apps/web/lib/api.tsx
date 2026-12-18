@@ -16,7 +16,9 @@ export class ApiError extends Error {
 }
 
 async function raw<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
     ...init,
     credentials: 'include',
     headers: {
@@ -24,7 +26,11 @@ async function raw<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...init.headers,
     },
-  });
+    });
+  } catch {
+    // Network error: API not running, wrong NEXT_PUBLIC_API_URL, or blocked by CORS.
+    throw new ApiError(0, "Can't reach the Koviloka server. Please check it is running and try again.", 'OFFLINE');
+  }
   const body = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
     const msg = Array.isArray(body?.message) ? body.message.join(', ') : body?.message?.message ?? body?.message;

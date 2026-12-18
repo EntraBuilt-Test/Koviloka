@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import { CommonsPhoto } from '@/lib/commons-photo';
+import { SACRED_PLACES } from '@/lib/states';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
@@ -93,8 +95,7 @@ export default function Home() {
           </div>
         </div>
         <div className="relative min-h-[520px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-[28px] bg-slot">
-          {/* Replace with the partner temple's own gopuram photo */}
-          <div className="absolute inset-0 grid place-items-center text-sm text-charcoal-muted">Temple gopuram photo</div>
+          <CommonsPhoto query="Meenakshi Amman Temple Madurai" alt="Meenakshi Amman Temple gopuram, Madurai" width={1000} className="absolute inset-0" />
           <div className="absolute inset-x-5 bottom-5 flex flex-col gap-2 rounded-2xl border border-maroon/25 bg-ivory/95 p-5">
             <div className="flex justify-between text-xs text-charcoal-muted"><span>EXAMPLE BOOKING</span><span>KVL-26-0418</span></div>
             <p className="font-display text-xl font-bold">Archanai for Amma · Rohini nakshatra</p>
@@ -164,6 +165,24 @@ export default function Home() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* SACRED PLACES (real photos, information only) */}
+      <section className="mx-auto max-w-6xl px-5 pb-6 pt-10 sm:px-8">
+        <p className="eyebrow">தமிழ்நாட்டின் புண்ணிய தலங்கள்</p>
+        <h2 className="mt-1 text-4xl font-bold">Sacred temples of Tamil Nadu</h2>
+        <p className="mt-2 max-w-2xl text-charcoal-muted">Some of the temples devotees ask us about most. Booking opens only when a temple joins as a partner.</p>
+        <div className="mt-7 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
+          {SACRED_PLACES.map((p) => (
+            <Link key={p.name} href={`/temples?q=${encodeURIComponent(p.place.split(',')[0])}`} className="overflow-hidden rounded-[20px] bg-surface text-charcoal">
+              <CommonsPhoto query={p.query} alt={p.name} width={700} className="aspect-[4/3] w-full" />
+              <div className="p-4">
+                <b className="font-display text-lg">{p.name}</b>
+                <p className="text-sm text-charcoal-muted">{p.place}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* NEEDS */}

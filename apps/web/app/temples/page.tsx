@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { INDIAN_STATES } from '@/lib/states';
 
 function TemplesInner() {
   const params = useSearchParams();
@@ -10,13 +11,14 @@ function TemplesInner() {
   const [state, setState] = useState('');
   const [live, setLive] = useState(false);
   const [temples, setTemples] = useState<any[] | null>(null);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     const qs = new URLSearchParams();
     if (q) qs.set('q', q);
     if (state) qs.set('state', state);
     if (live) qs.set('liveDarshan', 'true');
-    const t = setTimeout(() => api(`/temples?${qs}`).then(setTemples).catch(() => setTemples([])), 250);
+    const t = setTimeout(() => api(`/temples?${qs}`).then((r) => { setOffline(false); setTemples(r); }).catch(() => { setOffline(true); setTemples([]); }), 250);
     return () => clearTimeout(t);
   }, [q, state, live]);
 
@@ -27,7 +29,10 @@ function TemplesInner() {
 
       <div className="card mt-6 grid gap-3 !p-4 sm:grid-cols-[1fr_200px_auto]">
         <input className="input" placeholder="Temple, deity or city" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
-        <input className="input" placeholder="State" value={state} onChange={(e) => setState(e.target.value)} aria-label="State" />
+        <select className="input" value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+          <option value="">All states</option>
+          {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
         <label className="flex items-center gap-2 px-2 text-sm">
           <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} className="h-5 w-5 accent-maroon" />
           Live darshan
@@ -36,12 +41,18 @@ function TemplesInner() {
 
       {temples === null ? (
         <p className="py-16 text-center text-charcoal-muted">Loading…</p>
+      ) : offline ? (
+        <p className="card mt-8 text-center text-maroon">Can&apos;t reach the Koviloka server right now. Please try again in a minute.</p>
       ) : temples.length === 0 ? (
         <p className="card mt-8 text-center text-charcoal-muted">No partner temples match your search yet.</p>
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {temples.map((t) => (
-            <Link key={t.id} href={`/temples/${t.slug}`} className="card transition hover:-translate-y-0.5">
+            <Link key={t.id} href={`/temples/${t.slug}`} className="card overflow-hidden transition hover:-translate-y-0.5">
+              {t.coverImageUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={t.coverImageUrl} alt={t.name} className="-mx-6 -mt-6 mb-4 aspect-[16/10] w-[calc(100%+3rem)] max-w-none object-cover" />
+              )}
               <div className="flex flex-wrap gap-2">
                 <span className="chip">Verified partner</span>
                 {t.offersLiveDarshan && <span className="chip !bg-maroon-soft">Live darshan</span>}

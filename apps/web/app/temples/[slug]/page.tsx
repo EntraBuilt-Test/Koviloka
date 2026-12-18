@@ -22,6 +22,10 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
+      {t.coverImageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={t.coverImageUrl} alt={t.name} className="mb-5 aspect-[21/9] w-full rounded-[24px] object-cover" />
+      )}
       <div className="card">
         <div className="flex flex-wrap gap-2">
           {t.status && t.status !== 'APPROVED' ? <span className="chip !bg-maroon-soft">Status: {t.status}</span> : <span className="chip">Verified partner</span>}
