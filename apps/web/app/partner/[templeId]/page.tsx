@@ -35,7 +35,11 @@ function Manage({ templeId }: { templeId: string }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
       <p className="chip">{temple.status?.replace('_', ' ')} · {temple.fulfilmentMode?.replace('_', ' ').toLowerCase()}</p>
-      <h1 className="mt-2 text-4xl">{temple.name}</h1>
+      {temple.coverImageUrl && (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={temple.coverImageUrl} alt="" className="mb-4 h-48 w-full rounded-2xl object-cover" />
+)}
+<h1 className="mt-2 text-4xl">{temple.name}</h1>
       {temple.status === 'PENDING_REVIEW' && (
         <p className="mt-3 rounded-xl bg-gold-soft px-4 py-3 text-sm">Awaiting verification by the Koviloka team. Devotees can’t see this temple yet.</p>
       )}

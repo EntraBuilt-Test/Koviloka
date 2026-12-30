@@ -306,7 +306,7 @@ export default function Home() {
         <div className={`mt-7 ${ROW}`}>
           {FESTIVALS.map((f, i) => (
             <div data-reveal style={{ '--d': `${i * 70}ms` } as any} key={f.name} className="lift zoom relative overflow-hidden rounded-[20px]">
-              <CommonsPhoto query={f.query} alt={f.name} width={600} className="aspect-[3/4] w-full sm:aspect-[4/5]" credit />
+              <CommonsPhoto query={f.query} alt={f.name} width={600} className="aspect-[3/4] w-full sm:aspect-[4/5]"/>
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 pt-12 text-white">
                 <span className="text-xs font-bold uppercase text-turmeric">{f.month}</span>
                 <b className="block font-display text-xl">{f.name}</b>
@@ -322,7 +322,7 @@ export default function Home() {
         <p className="mt-2 text-charcoal-muted">Tell us the intention. We show the temples traditionally visited for it.</p>
         <div className="mt-7 flex flex-wrap gap-3">
           {NEEDS.map((n) => (
-            <Link key={n} href={`/temples?q=${encodeURIComponent(n)}`} className="rounded-full border border-maroon/35 bg-surface px-4 py-2.5 text-charcoal hover:bg-maroon-soft sm:px-5 sm:py-3">{n}</Link>
+            <Link key={n} href={`/temples?service=${encodeURIComponent(n)}`} className="rounded-full border border-maroon/35 bg-surface px-4 py-2.5 text-charcoal hover:bg-maroon-soft sm:px-5 sm:py-3">{n}</Link>
           ))}
         </div>
       </section>
@@ -395,4 +395,3 @@ export default function Home() {
     </>
   );
 }
-

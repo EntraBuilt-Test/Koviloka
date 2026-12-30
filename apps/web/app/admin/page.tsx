@@ -54,6 +54,10 @@ function Admin() {
         {temples.map((t) => (
           <div key={t.id} className="card">
             <div className="flex flex-wrap items-start justify-between gap-4">
+              {t.coverImageUrl && (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src={t.coverImageUrl} alt="" className="h-20 w-28 rounded-xl object-cover" />
+)}
               <div>
                 <h2 className="text-2xl">{t.name}</h2>
                 <p className="text-sm text-charcoal-muted">{t.addressLine}, {t.city}, {t.state} · {t.fulfilmentMode.replace('_', ' ').toLowerCase()}</p>

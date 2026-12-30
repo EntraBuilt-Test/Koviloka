@@ -30,10 +30,18 @@ function Partner() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {temples.map((t) => (
             <Link key={t.id} href={`/partner/${t.id}`} className="card hover:-translate-y-0.5 transition">
-              <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[t.status]}`}>{t.status.replace('_', ' ')}</span>
-              <h2 className="mt-3 text-2xl">{t.name}</h2>
-              <p className="text-sm text-charcoal-muted">{t.city}, {t.state}</p>
-              {t.statusReason && <p className="mt-2 text-sm text-maroon">Note: {t.statusReason}</p>}
+              <div className="flex gap-4">
+  {t.coverImageUrl && (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={t.coverImageUrl} alt="" className="h-24 w-24 shrink-0 rounded-xl object-cover" />
+  )}
+  <div>
+    <span className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_STYLE[t.status]}`}>{t.status.replace('_', ' ')}</span>
+    <h2 className="mt-3 text-2xl">{t.name}</h2>
+    <p className="text-sm text-charcoal-muted">{t.city}, {t.state}</p>
+    {t.statusReason && <p className="mt-2 text-sm text-maroon">Note: {t.statusReason}</p>}
+  </div>
+</div>
             </Link>
           ))}
         </div>

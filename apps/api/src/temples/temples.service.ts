@@ -30,7 +30,18 @@ export class TemplesService {
       ...(q.liveDarshan === 'true' ? { offersLiveDarshan: true } : {}),
       ...(q.deity ? { deities: { some: { name: { contains: q.deity, mode: 'insensitive' } } } } : {}),
       ...(q.service
-        ? { services: { some: { isActive: true, name: { contains: q.service, mode: 'insensitive' } } } }
+        ? {
+            services: {
+              some: {
+                isActive: true,
+                AND: q.service
+                  .trim()
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((word) => ({ name: { contains: word, mode: 'insensitive' } })),
+              },
+            },
+          }
         : {}),
       ...(q.q
         ? {
@@ -97,7 +108,7 @@ export class TemplesService {
     const ids = user.roles.filter((r) => r.templeId).map((r) => r.templeId as string);
     return this.prisma.temple.findMany({
       where: { id: { in: ids } },
-      select: { id: true, slug: true, name: true, city: true, state: true, status: true, statusReason: true, fulfilmentMode: true },
+      select: { id: true, slug: true, name: true, city: true, state: true, status: true, statusReason: true, fulfilmentMode: true, coverImageUrl: true },
     });
   }
 

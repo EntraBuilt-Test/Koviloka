@@ -63,15 +63,6 @@ export function CommonsPhoto({
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={img.src} alt={alt} loading={/\babsolute\b/.test(className) ? 'eager' : 'lazy'} className="absolute inset-0 h-full w-full object-cover" />
-          {credit && (
-            <a
-              href={img.page} target="_blank" rel="noreferrer"
-              className="absolute right-1.5 top-1.5 max-w-[80%] truncate rounded bg-black/45 px-1.5 py-0.5 text-[9px] leading-tight text-white/90"
-              title={`Photo: ${img.artist} · ${img.license} · Wikimedia Commons`}
-            >
-              Photo: {img.artist} · {img.license}
-            </a>
-          )}
         </>
       ) : (
         // Colourful kumkum–turmeric tile while loading, or if no free photo exists.

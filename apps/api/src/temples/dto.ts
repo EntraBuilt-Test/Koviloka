@@ -17,6 +17,7 @@ export class CreateTempleDto {
   @IsOptional() @IsString() phone?: string;
   @IsOptional() @IsEmail() email?: string;
   @IsOptional() @IsUrl() website?: string;
+  @IsOptional() @IsUrl() coverImageUrl?: string;
   @IsOptional() @IsArray() @ArrayMaxSize(10) languages?: string[];
   @IsOptional() @IsString() timeZone?: string;
   /** Who performs & confirms rituals at this temple (Both, per temple). */

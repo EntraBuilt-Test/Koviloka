@@ -24,6 +24,7 @@ function TemplesInner() {
   const router = useRouter();
   const [tab, setTab] = useState(params.get('tab') === 'all' ? 'all' : 'partners');
   const [q, setQ] = useState(params.get('q') ?? '');
+  const [service, setService] = useState(params.get('service') ?? '');
   const [state, setState] = useState('');
   const [set, setSet] = useState('');
   const [live, setLive] = useState(false);
@@ -41,11 +42,12 @@ function TemplesInner() {
   useEffect(() => {
     const qs = new URLSearchParams();
     if (q) qs.set('q', q);
+    if (service) qs.set('service', service);
     if (state) qs.set('state', state);
     if (live) qs.set('liveDarshan', 'true');
     const t = setTimeout(() => api(`/temples?${qs}`).then((r) => { setOffline(false); setTemples(r); }).catch(() => { setOffline(true); setTemples([]); }), 250);
     return () => clearTimeout(t);
-  }, [q, state, live]);
+  }, [q,service, state, live]);
 
   useEffect(() => setLimit(PAGE), [q, state, set, tab]);
 

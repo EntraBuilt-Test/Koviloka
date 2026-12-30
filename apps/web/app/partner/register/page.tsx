@@ -16,7 +16,7 @@ function Register() {
   const [f, setF] = useState({
     name: '', tradition: '', addressLine: '', city: '', state: 'Tamil Nadu', country: 'IN', phone: '', email: '',
     description: '', fulfilmentMode: 'TEMPLE_STAFF', allowsPhotography: false, allowsVideoRecording: false,
-    offersLiveDarshan: false, authorizationDocUrl: '',
+    offersLiveDarshan: false, authorizationDocUrl: '', coverImageUrl: '',
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,6 +73,7 @@ function Register() {
             <input type="checkbox" className="h-5 w-5 accent-maroon" checked={f[k]} onChange={(e) => set(k, e.target.checked)} /> {l}
           </label>
         ))}
+        <div className="pt-2">{text('coverImageUrl', 'Link to a photo of the temple', 'https://…')}</div>
         <div className="pt-2">{text('authorizationDocUrl', 'Link to signed authorisation letter (needed for approval)', 'https://…')}</div>
       </div>
 
