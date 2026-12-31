@@ -39,7 +39,8 @@ export function Select({
     if (!open) return;
     setQ('');
     setHi(Math.max(0, options.findIndex((o) => o.value === value)));
-    setTimeout(() => (canSearch ? search.current?.focus() : list.current?.focus()), 10);
+    const wideScreen = window.matchMedia('(min-width: 640px)').matches;
+    setTimeout(() => (canSearch && wideScreen ? search.current?.focus() : list.current?.focus()), 10);
     // The list is drawn in <body> (a portal) so headers with blur or overflow can never clip it.
     const place = () => {
       const r = btn.current?.getBoundingClientRect();
@@ -57,7 +58,8 @@ export function Select({
       const t = e.target as Node;
       if (!wrap.current?.contains(t) && !panel.current?.contains(t)) setOpen(false);
     };
-    const close = () => setOpen(false);
+    const width = window.innerWidth;
+    const close = () => { if (window.innerWidth !== width) setOpen(false); };
     document.addEventListener('pointerdown', away);
     window.addEventListener('resize', close);
     window.addEventListener('scroll', place, true);
