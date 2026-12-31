@@ -56,9 +56,7 @@ export function ThemeToggle() {
 
 export function Header() {
   const { user, logout, hasRole } = useAuth();
-  const { tr, lang } = usePrefs();
-  // Other languages have longer words: use the full width, smaller text, and let a long label wrap.
-  const wide = lang === 'en';
+  const { tr } = usePrefs();
   const router = useRouter();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -84,15 +82,16 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-maroon/15 bg-ivory/95 backdrop-blur">
-      <div className={`mx-auto flex items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3 ${wide ? 'max-w-6xl' : 'max-w-none'}`}>
-        <Logo />
-        <nav aria-label="Main" className={`hidden items-center xl:flex [&>a]:rounded-full [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft ${wide
-          ? 'ml-auto gap-0.5 whitespace-nowrap text-[15px] [&>a]:px-3'
-          : 'min-w-0 flex-1 justify-center text-center text-[13px] leading-tight [&>a]:px-3'}`}>
+      <div className="mx-auto flex w-full items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="shrink-0"><Logo /></div>
+        <nav
+          aria-label="Main"
+          className="hidden min-w-0 flex-1 items-center justify-center text-center text-[14px] leading-tight xl:flex [&>a]:rounded-full [&>a]:px-2.5 [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft"
+        >
           {links}
         </nav>
-        <div className={`ml-auto flex shrink-0 items-center gap-2 ${wide ? 'xl:ml-0' : ''}`}>
-          <span className="hidden sm:inline-flex"><LanguagePicker compact={!wide} /></span>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <span className="hidden sm:inline-flex"><LanguagePicker compact /></span>
           <ThemeToggle />
           <span className="hidden sm:inline-flex">{auth}</span>
           <button
