@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, rupees } from '@/lib/api';
 import { Icon, KIND_ICON, KIND_LABEL } from '@/lib/icons';
+import { usePrefs } from '@/lib/preferences';
 import { AutoReveal, GlyphField } from '@/components/motion';
 import { Tabs } from '@/components/tabs';
 import { DonatePanel, LivePanel, MusicPanel, PrasadamPanel } from './sections';
@@ -14,6 +15,7 @@ const DARSHAN: Record<string, [string, string]> = {
 };
 
 export default function TemplePage({ params }: { params: { slug: string } }) {
+  const { tr } = usePrefs();
   const [t, setT] = useState<any>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('services');
@@ -53,9 +55,9 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
         <div className="relative flex min-h-[260px] flex-col justify-end gap-3 p-6 sm:min-h-[320px] sm:p-10">
           <div className="flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
-              <Icon name="shield" size={14} /> {bookable ? 'Verified partner' : `Status: ${t.status}`}
+              <Icon name="shield" size={14} /> {bookable ? tr('Verified partner') : `Status: ${t.status}`}
             </span>
-            {t.offersLiveDarshan && <span className="rounded-full bg-turmeric px-3 py-1 text-xs font-bold text-[#1A1A1A]">Live darshan</span>}
+            {t.offersLiveDarshan && <span className="rounded-full bg-turmeric px-3 py-1 text-xs font-bold text-[#1A1A1A]">{tr('Live darshan')}</span>}
           </div>
           {main && <p className="font-tamil text-turmeric">{main.name}{main.localName ? ` · ${main.localName}` : ''}</p>}
           <h1 className="!text-white text-3xl font-extrabold leading-tight sm:text-5xl">{t.name}</h1>
@@ -66,23 +68,23 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
       {/* Quick facts */}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {t.openingHours?.daily && (
-          <div data-reveal className="card flex items-center gap-3 !p-4"><Icon name="clock" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">Opening hours</span><b>{t.openingHours.daily}</b></span></div>
+          <div data-reveal className="card flex items-center gap-3 !p-4"><Icon name="clock" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">{tr('Opening hours')}</span><b>{t.openingHours.daily}</b></span></div>
         )}
-        <div data-reveal style={{ '--d': '80ms' } as any} className="card flex items-center gap-3 !p-4"><Icon name="flame" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">Performed by</span><b>The temple’s own priest</b></span></div>
-        <div data-reveal style={{ '--d': '160ms' } as any} className="card flex items-center gap-3 !p-4"><Icon name="refund" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">If not performed</span><b>Full refund</b></span></div>
+        <div data-reveal style={{ '--d': '80ms' } as any} className="card flex items-center gap-3 !p-4"><Icon name="flame" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">{tr('Performed by')}</span><b>{tr('The temple’s own priest')}</b></span></div>
+        <div data-reveal style={{ '--d': '160ms' } as any} className="card flex items-center gap-3 !p-4"><Icon name="refund" className="text-maroon" /><span><span className="block text-xs text-charcoal-muted">{tr('If not performed')}</span><b>{tr('Full refund')}</b></span></div>
       </div>
 
       {t.description && <p data-reveal className="mt-6 max-w-3xl text-lg text-charcoal-muted">{t.description}</p>}
 
       {t.deities?.length > 0 && (
         <section className="mt-10">
-          <h2 data-reveal className="text-2xl font-bold sm:text-3xl">Deities</h2>
+          <h2 data-reveal className="text-2xl font-bold sm:text-3xl">{tr('Deities')}</h2>
           <div className="mt-4 flex flex-wrap gap-3">
             {t.deities.map((d: any, i: number) => (
               <span key={d.id} data-reveal style={{ '--d': `${i * 60}ms` } as any} className="lift inline-flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 ring-1 ring-maroon/10">
                 <span className="grid h-9 w-9 place-items-center rounded-full bg-maroon-soft text-maroon"><Icon name="star" size={18} /></span>
                 <span><b className="font-serif text-xl text-maroon">{d.name}</b>{d.localName && <span className="ml-2 font-tamil text-charcoal-muted">{d.localName}</span>}</span>
-                {d.isMain && <span className="chip">Main</span>}
+                {d.isMain && <span className="chip">{tr('Main')}</span>}
               </span>
             ))}
           </div>
@@ -91,11 +93,11 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
 
       <div className="sticky top-16 z-20 -mx-4 mt-10 bg-ivory/90 px-4 py-3 backdrop-blur sm:top-[68px] sm:mx-0 sm:px-0">
         <Tabs value={tab} onChange={go} tabs={[
-          { id: 'services', label: <><Icon name="flame" size={16} /> Archanai</> },
-          ...(bookable && t.donationsEnabled !== false ? [{ id: 'donate', label: <><Icon name="refund" size={16} /> Donate</> }] : []),
-          { id: 'music', label: <><Icon name="sunrise" size={16} /> Music</> },
-          { id: 'prasadam', label: <><Icon name="star" size={16} /> Prasadam</> },
-          ...(t.offersLiveDarshan ? [{ id: 'live', label: <><span className="h-2 w-2 rounded-full bg-current" /> Live</> }] : []),
+          { id: 'services', label: <><Icon name="flame" size={16} /> {tr('Archanai')}</> },
+          ...(bookable && t.donationsEnabled !== false ? [{ id: 'donate', label: <><Icon name="refund" size={16} /> {tr('Donate')}</> }] : []),
+          { id: 'music', label: <><Icon name="sunrise" size={16} /> {tr('Music')}</> },
+          { id: 'prasadam', label: <><Icon name="star" size={16} /> {tr('Prasadam')}</> },
+          ...(t.offersLiveDarshan ? [{ id: 'live', label: <><span className="h-2 w-2 rounded-full bg-current" /> {tr('Live')}</> }] : []),
         ]} />
       </div>
       {tab === 'donate' && <DonatePanel temple={t} />}
@@ -104,7 +106,7 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
       {tab === 'live' && <LivePanel temple={t} />}
 
       {tab === 'services' && <section className="mt-6">
-        <h2 data-reveal className="text-2xl font-bold sm:text-3xl">Book a service</h2>
+        <h2 data-reveal className="text-2xl font-bold sm:text-3xl">{tr('Book a service')}</h2>
         {t.services?.length ? (
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {t.services.map((s: any, i: number) => {
@@ -118,7 +120,7 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
                     </div>
                     <div className="text-right">
                       <p className="font-display text-2xl font-extrabold text-maroon">{rupees(s.priceMinor)}</p>
-                      <p className="text-xs text-charcoal-muted">per name</p>
+                      <p className="text-xs text-charcoal-muted">{tr('per name')}</p>
                     </div>
                   </div>
                   {s.description && <p className="mt-2 text-sm text-charcoal-muted">{s.description}</p>}
@@ -131,8 +133,8 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
                         ))}
                       </span>
                     </li>
-                    <li className="flex items-center gap-2"><Icon name={di as any} size={16} className="text-maroon" /> You receive: {dl}</li>
-                    <li className="flex items-center gap-2"><Icon name="clock" size={16} className="text-maroon" /> About {s.durationMinutes} minutes · free cancel up to {s.cancellationHours} h before</li>
+                    <li className="flex items-center gap-2"><Icon name={di as any} size={16} className="text-maroon" /> {tr('You receive:')} {tr(dl)}</li>
+                    <li className="flex items-center gap-2"><Icon name="clock" size={16} className="text-maroon" /> {s.durationMinutes} {tr('minutes · free cancel, hours before:')} {s.cancellationHours}</li>
                     {s.requirements?.length > 0 && (
                       <li className="flex items-start gap-2 text-charcoal-muted"><Icon name="note" size={16} className="mt-0.5 text-maroon" />
                         We’ll ask: {s.requirements.map((r: any) => `${r.label}${r.isRequired ? '' : ' (optional)'}`).join(', ')}
@@ -142,9 +144,9 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
 
                   <div className="mt-auto pt-5">
                     {bookable ? (
-                      <Link href={`/book/${t.slug}/${s.id}`} className="btn-primary w-full !py-3">Book now <span aria-hidden="true">→</span></Link>
+                      <Link href={`/book/${t.slug}/${s.id}`} className="btn-primary w-full !py-3">{tr('Book now')} <span aria-hidden="true">→</span></Link>
                     ) : (
-                      <button className="btn-primary w-full !py-3" disabled>Bookable after verification</button>
+                      <button className="btn-primary w-full !py-3" disabled>{tr('Bookable after verification')}</button>
                     )}
                   </div>
                 </article>
@@ -152,7 +154,7 @@ export default function TemplePage({ params }: { params: { slug: string } }) {
             })}
           </div>
         ) : (
-          <p className="card mt-4 text-charcoal-muted">This temple has not published services yet.</p>
+          <p className="card mt-4 text-charcoal-muted">{tr('This temple has not published services yet.')}</p>
         )}
       </section>}
     </div>

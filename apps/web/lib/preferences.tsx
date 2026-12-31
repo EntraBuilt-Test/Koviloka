@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ALL_LANGUAGES, RTL_LANGUAGES } from './languages';
 import { MESSAGES, type Messages } from './messages';
-
+import { UI } from './ui';
 type Theme = 'light' | 'dark';
 type Prefs = {
   theme: Theme;
@@ -10,6 +10,7 @@ type Prefs = {
   lang: string;
   setLang: (code: string) => void;
   t: Messages;
+  tr: (english: string) => string;
   /** true when the chosen language has no translation yet (English is shown) */
   pending: boolean;
   langName: string;
@@ -64,6 +65,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       value={{
         theme, toggleTheme, lang, setLang,
         t: MESSAGES[lang] ?? MESSAGES.en,
+        tr: (english: string) => UI[lang]?.[english] ?? english,
         pending: !MESSAGES[lang],
         langName: found?.name ?? lang,
       }}

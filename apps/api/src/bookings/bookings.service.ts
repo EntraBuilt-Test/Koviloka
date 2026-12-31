@@ -9,7 +9,8 @@ import { AuditService } from '../audit/audit.service';
 import { canAccessTemple, isSuperAdmin } from '../common/temple-access';
 import { AuthUser } from '../common/types';
 import { CreateBookingDto } from './dto';
-
+import { activeDiscount } from '../offers/discount';
+import { discounted } from '../offers/pricing';
 export const HOLD_MINUTES = Number(process.env.BOOKING_HOLD_MINUTES ?? 15);
 const SERVICE_FEE_BPS = Number(process.env.SERVICE_FEE_BPS ?? 0); // 500 = 5%
 
@@ -144,7 +145,8 @@ export class BookingsService implements OnModuleInit, OnModuleDestroy {
       snapshots.push({ profileId: profile?.id ?? null, kind, snapshot: snap });
     }
 
-    const subtotal = service.priceMinor * snapshots.length;
+    const percentOff = await activeDiscount(this.prisma, service.id);
+    const subtotal = discounted(service.priceMinor, percentOff) * snapshots.length;
     const fee = Math.round((subtotal * SERVICE_FEE_BPS) / 10_000);
     const reference = newReference();
 

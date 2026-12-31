@@ -893,3 +893,22 @@ model TempleRequest {
 
   @@unique([state, town, temple])
 }
+model Offer {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  temple    String?
+  date      String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  templeId   String?
+  templeSlug String?
+  serviceId  String?
+  percentOff Int?
+  startsOn   String?
+  endsOn     String?
+
+  @@index([serviceId])
+  @@index([templeId])
+}

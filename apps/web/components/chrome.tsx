@@ -10,10 +10,7 @@ import { INDIAN_LANGUAGES, WORLD_LANGUAGES } from '@/lib/languages';
 export function Logo() {
   return (
     <Link href="/" className="flex items-center gap-3 text-charcoal">
-      <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" aria-hidden="true">
-        <path className="flame" d="M20 4c4 6 6 9 6 13a6 6 0 0 1-12 0c0-4 2-7 6-13z" fill="rgb(var(--accent))" />
-        <path d="M5 26h30c-2 6-8 10-15 10S7 32 5 26z" fill="rgb(var(--turmeric))" />
-      </svg>
+      <img src="/logo.svg" alt="" className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
       <span className="flex flex-col leading-none">
         <span className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">Koviloka</span>
         <span className="mt-1 font-tamil text-xs text-charcoal-muted">கோவிலோகா</span>
@@ -22,12 +19,12 @@ export function Logo() {
   );
 }
 
-export function LanguagePicker({ id = 'kvl-lang', full = false }: { id?: string; full?: boolean }) {
+export function LanguagePicker({ id = 'kvl-lang', full = false, compact = false }: { id?: string; full?: boolean; compact?: boolean }) {
   const { lang, setLang } = usePrefs();
   const opt = (l: { code: string; name: string; native: string }) => ({ value: l.code, label: l.native, hint: l.native === l.name ? undefined : l.name });
   return (
     <Select id={id} size="sm" align="right" value={lang} onChange={setLang} searchable
-      className={full ? 'w-full' : 'w-[170px]'}
+      className={full ? 'w-full' : compact ? 'w-[130px]' : 'w-[170px]'}
       options={[...INDIAN_LANGUAGES.map(opt), ...WORLD_LANGUAGES.map(opt)]} />
   );
 }
@@ -59,7 +56,9 @@ export function ThemeToggle() {
 
 export function Header() {
   const { user, logout, hasRole } = useAuth();
-  const { t } = usePrefs();
+  const { tr, lang } = usePrefs();
+  // Other languages have longer words: use the full width, smaller text, and let a long label wrap.
+  const wide = lang === 'en';
   const router = useRouter();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -67,30 +66,33 @@ export function Header() {
 
   const links = (
     <>
-      <Link href="/temples">Temples</Link>
-      <Link href="/#needs">Pray for</Link>
-      <Link href="/#how">How it works</Link>
-      {user && <Link href="/bookings">My bookings</Link>}
-      {user && <Link href="/account">My profiles</Link>}
-      {user && <Link href="/partner">Temple partner</Link>}
-      {hasRole('SUPER_ADMIN') && <Link href="/admin">Admin</Link>}
+      <Link href="/temples">{tr('Temples')}</Link>
+      <Link href="/#needs">{tr('Pray for')}</Link>
+      <Link href="/#how">{tr('How it works')}</Link>
+      <Link href="/offers">{tr('Offers & Festivals')}</Link>
+      {user && <Link href="/bookings">{tr('My bookings')}</Link>}
+      {user && <Link href="/account">{tr('My profiles')}</Link>}
+      {user && <Link href="/partner">{tr('Temple partner')}</Link>}
+      {hasRole('SUPER_ADMIN') && <Link href="/admin">{tr('Admin')}</Link>}
     </>
   );
   const auth = user ? (
-    <button className="btn-ghost whitespace-nowrap !py-2" onClick={async () => { await logout(); router.push('/'); }}>Sign out</button>
+    <button className="btn-ghost whitespace-nowrap !py-2" onClick={async () => { await logout(); router.push('/'); }}>{tr('Sign out')}</button>
   ) : (
-    <Link href="/login" className="btn-primary whitespace-nowrap !px-4 !py-2">{t.signin}</Link>
+    <Link href="/login" className="btn-primary whitespace-nowrap !px-4 !py-2">{tr('Sign in')}</Link>
   );
 
   return (
     <header className="sticky top-0 z-30 border-b border-maroon/15 bg-ivory/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3">
+      <div className={`mx-auto flex items-center gap-2 px-4 py-2.5 sm:gap-3 sm:px-8 sm:py-3 ${wide ? 'max-w-6xl' : 'max-w-none'}`}>
         <Logo />
-        <nav aria-label="Main" className="ml-auto hidden items-center gap-0.5 whitespace-nowrap text-[15px] xl:flex [&>a]:rounded-full [&>a]:px-3 [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft">
+        <nav aria-label="Main" className={`hidden items-center xl:flex [&>a]:rounded-full [&>a]:py-2 [&>a]:text-charcoal [&>a:hover]:bg-maroon-soft ${wide
+          ? 'ml-auto gap-0.5 whitespace-nowrap text-[15px] [&>a]:px-3'
+          : 'min-w-0 flex-1 justify-center text-center text-[13px] leading-tight [&>a]:px-3'}`}>
           {links}
         </nav>
-        <div className="ml-auto flex shrink-0 items-center gap-2 xl:ml-0">
-          <span className="hidden sm:inline-flex"><LanguagePicker /></span>
+        <div className={`ml-auto flex shrink-0 items-center gap-2 ${wide ? 'xl:ml-0' : ''}`}>
+          <span className="hidden sm:inline-flex"><LanguagePicker compact={!wide} /></span>
           <ThemeToggle />
           <span className="hidden sm:inline-flex">{auth}</span>
           <button
@@ -98,7 +100,7 @@ export function Header() {
             onClick={() => setOpen((o) => !o)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
-            className="grid h-11 w-11 place-items-center rounded-full border border-maroon/30 bg-surface text-charcoal xl:hidden"
+            className={`grid h-11 w-11 place-items-center rounded-full border border-maroon/30 bg-surface text-charcoal xl:hidden`}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -107,7 +109,7 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav aria-label="Mobile" className="border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 xl:hidden">
+        <nav aria-label="Mobile" className={`max-h-[75vh] overflow-y-auto border-t border-maroon/15 bg-ivory px-4 pb-5 pt-2 xl:hidden`}>
           <div className="flex flex-col text-lg [&>a]:border-b [&>a]:border-maroon/10 [&>a]:py-3.5 [&>a]:text-charcoal">{links}</div>
           <div className="mt-4 flex flex-col gap-3 sm:hidden">
             <LanguagePicker id="kvl-lang-m" full />
@@ -121,6 +123,7 @@ export function Header() {
 
 /** Small Back button shown on every inner page. */
 export function BackButton() {
+  const { tr } = usePrefs();
   const router = useRouter();
   const path = usePathname();
   if (path === '/') return null;
@@ -131,26 +134,28 @@ export function BackButton() {
         className="inline-flex items-center gap-1 rounded-full border border-maroon/30 px-4 py-1.5 text-sm text-maroon hover:bg-maroon-soft"
         aria-label="Go back"
       >
-        ← Back
+        {tr('← Back')}
       </button>
     </div>
   );
 }
 
 export function Footer() {
+  const { tr } = usePrefs();
   return (
     <footer className="mt-24 border-t border-maroon/15">
       <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-8 px-5 py-10 text-[15px] text-charcoal-muted sm:px-8">
         <div className="flex flex-col gap-1">
           <span className="font-display text-xl font-bold text-charcoal">Koviloka</span>
-          <span>A product of Entraiot Solutions Pvt Ltd, Chennai</span>
-          <span>We are not the official website of any temple.</span>
+          <span>{tr('A product of Entraiot Solutions Pvt Ltd, Chennai')}</span>
+          <span>{tr('We are not the official website of any temple.')}</span>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-5 text-maroon">
-          <Link href="/#how">How it works</Link>
-          <Link href="/#faq">FAQ</Link>
-          <Link href="/partner/register">List your temple</Link>
-          <Link href="/temples">Temples</Link>
+          <Link href="/#how">{tr('How it works')}</Link>
+          <Link href="/offers">{tr('Offers & Festivals')}</Link>
+          <Link href="/#faq">{tr('FAQ')}</Link>
+          <Link href="/partner/register">{tr('List your temple')}</Link>
+          <Link href="/temples">{tr('Temples')}</Link>
         </nav>
       </div>
     </footer>
@@ -159,14 +164,15 @@ export function Footer() {
 
 export function RequireLogin({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  const { tr } = usePrefs();
   const path = usePathname();
-  if (loading) return <p className="py-20 text-center text-charcoal-muted">Loading…</p>;
+  if (loading) return <p className="py-20 text-center text-charcoal-muted">{tr('Loading…')}</p>;
   if (!user)
     return (
       <div className="card mx-auto mt-10 max-w-md text-center">
-        <h2 className="text-2xl">Please sign in</h2>
-        <p className="mt-2 text-charcoal-muted">You need an account to continue.</p>
-        <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn-primary mt-6">Sign in</Link>
+        <h2 className="text-2xl">{tr('Please sign in')}</h2>
+        <p className="mt-2 text-charcoal-muted">{tr('You need an account to continue.')}</p>
+        <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn-primary mt-6">{tr('Sign in')}</Link>
       </div>
     );
   return <>{children}</>;

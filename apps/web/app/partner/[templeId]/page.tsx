@@ -40,6 +40,7 @@ function Manage({ templeId }: { templeId: string }) {
   <img src={temple.coverImageUrl} alt="" className="mb-4 h-48 w-full rounded-2xl object-cover" />
 )}
 <h1 className="mt-2 text-4xl">{temple.name}</h1>
+<a href={`/partner/${temple.id}/offers`} className="btn-ghost mt-3 inline-flex">Offers & events</a>
       {temple.status === 'PENDING_REVIEW' && (
         <p className="mt-3 rounded-xl bg-gold-soft px-4 py-3 text-sm">Awaiting verification by the Koviloka team. Devotees can’t see this temple yet.</p>
       )}
